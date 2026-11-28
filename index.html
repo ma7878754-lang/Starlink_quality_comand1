@@ -59,6 +59,7 @@ button.ghost{background:none;color:#9aa6bd;margin-top:8px;font-weight:400}
       document.getElementById('so').onclick=function(){sb.auth.signOut().then(function(){authForm('in');});};return;}
     var page;try{page=await latestHtml();}catch(e){show('<h1>Could not load</h1><p>'+esc(e.message)+'</p>');return;}
     window.claude={use:claude.use};
+        var _ri=Storage.prototype.removeItem;Storage.prototype.removeItem=function(k){_ri.apply(this,arguments);if(k==='slq.in'&&this===window.sessionStorage){sb.auth.signOut().then(function(){location.reload();},function(){location.reload();});}};
     var seen=page.id;
     sb.channel('pages-watch').on('postgres_changes',{event:'INSERT',schema:'public',table:'pages'},function(p){
       if(p.new&&p.new.id>seen){seen=p.new.id;setTimeout(function(){location.reload();},300);}}).subscribe();
