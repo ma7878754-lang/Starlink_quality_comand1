@@ -436,6 +436,9 @@ tr.selrow{background:var(--o2)}
 .hdot{width:10px;height:10px;border-radius:50%;flex:none;background:#30a46c}.hdot.warn{background:#f5a623}.hdot.bad{background:#e5484d}
 a.ghost{text-decoration:none;display:inline-flex;align-items:center}
 #offbar{position:fixed;top:0;left:0;right:0;z-index:90;background:#e5484d;color:#fff;text-align:center;font-weight:700;font-size:13px;padding:8px 12px}
+.snav{top:150px;max-height:calc(100vh - 170px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scroll-padding:12px}
+@media(max-width:900px){.snav{max-height:none;overflow-y:visible;overflow-x:auto}}
+button.busy{opacity:.6;cursor:progress}
 </style>
 
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -1234,7 +1237,7 @@ async function saveAudit(){
     if(!df){S.editing=null;S.draft=blank();render(false);toast('Nothing changed');return;}
     if(!await ask({title:'Save changes to this audit?',body:`<p>This updates the saved audit for <b>${esc(mate.name)}</b> (Week ${old.week}):</p>${df}`,confirm:'Save changes'}))return;
     const {id:_i,...rest}=old;Object.assign(rest,rec,{week:wk,editedBy:S.me.email||'',editedAt:Date.now()});id=ed;if(!await put('audits',id,rest,'audits',true))return;}
-  else{id=uid();if(!await put('audits',id,{code:mkCode('AUD'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'audits',true))return;}
+  else{id=d._sid||(d._sid=uid());if(!await put('audits',id,{code:mkCode('AUD'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'audits',true))return;}
   logAct((ed?'Edited':'Added')+' audit: '+mate.name+', Week '+wk+', '+P(rec.score));
   S.editing=null;S.err='';S.draft={...blank(),date:d.date};render(false);toast(ed?'Audit updated':'Audit added');}
 async function delAudit(id){const a=S.audits.find(x=>x.id===id);if(!a)return;const m=mateOf(a.tid);
@@ -1258,7 +1261,7 @@ async function saveVal(){
     if(!df){S.vf={typeId:'',tid:'',started:false,d:vblank(),editing:null};render(false);toast('Nothing changed');return;}
     if(!await ask({title:'Save changes to this validation?',body:`<p>This updates the saved validation for <b>${esc(mate.name)}</b>:</p>${df}`,confirm:'Save changes'}))return;
     const {id:_i,...rest}=old;if(!await put('validations',ed,Object.assign(rest,rec,{week:wk,editedBy:S.me.email||'',editedAt:Date.now()}),'validations',true))return;}
-  else if(!await put('validations',uid(),{code:mkCode('VAL'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'validations',true))return;
+  else if(!await put('validations',d._sid||(d._sid=uid()),{code:mkCode('VAL'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'validations',true))return;
   logAct((ed?'Edited':'Added')+' validation: '+mate.name+', '+vt.name+', '+rec.result);
   S.err='';S.vf=ed?{typeId:'',tid:'',started:false,d:vblank(),editing:null}:{...vf,d:{...vblank(),date:d.date}};render(false);toast(ed?'Validation updated':'Validation saved');}
 async function delVal(id){const v=S.validations.find(x=>x.id===id);if(!v)return;
@@ -1463,7 +1466,7 @@ function render(anim){
   restoreBinds(main);countUp(main);applyBrand();showWelcome();try{postRender();}catch(e){console.error(e);}
   $$('#main .tags,#main').forEach(()=>{});
   if(fid){const el=document.getElementById(fid);if(el){el.focus();try{if(ss!=null&&el.setSelectionRange)el.setSelectionRange(ss,se);}catch(e){}}}
-  if(anim===false)scrollTo(0,sy);}
+  if(anim===false){scrollTo({top:window.__fixY!=null?window.__fixY:sy,behavior:'instant'});}window.__fixY=null;}
 function route(){const h=(location.hash||'').slice(1),ok=viewsFor().map(t=>t[0]);S.view=ok.includes(h)?h:(ok.includes('overview')?'overview':ok[0]);
   if(h&&!ok.includes(h)&&history.replaceState)history.replaceState(null,'','#'+S.view);closeLayer();S.err='';render(true);scrollTo(0,0);}
 
@@ -1574,7 +1577,15 @@ async function act(a,el){
   case'upd-publish':return publishUpdate();
   default:{const h=await actH(a,el);if(h!==false)return h;const r=await actG(a,el);return r===false?actX(a,el):r;}
   }}
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(el.tagName==='SUMMARY')return;act(a,el);});
+const ACTLOCK=new Map();
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act;if(el.tagName==='SUMMARY')return;
+  const key=a+'|'+(el.dataset.id||el.dataset.v||el.dataset.grp||''),t=ACTLOCK.get(key);
+  if(t&&Date.now()-t<15000){e.preventDefault();return;}                 // same action still running: ignore the repeat click
+  ACTLOCK.set(key,Date.now());let done=false;const btn=el.tagName==='BUTTON'&&!el.disabled?el:null;
+  if(btn){btn.disabled=true;btn.classList.add('busy');}
+  const free=()=>{if(done)return;done=true;ACTLOCK.delete(key);if(btn&&btn.isConnected){btn.disabled=false;btn.classList.remove('busy');}};
+  setTimeout(free,15000);
+  Promise.resolve().then(()=>act(a,el)).catch(err=>console.error(err)).finally(free);});
 
 /* ---------- boot ---------- */
 let rt,adminSubs=false;
@@ -2885,7 +2896,13 @@ async function backupNow(){const strip=a=>Object.fromEntries(a.map(x=>{const {id
 function offBar(){let b=$('#offbar');if(navigator.onLine){if(b)b.remove();return;}if(!b){b=document.createElement('div');b.id='offbar';b.setAttribute('role','status');b.textContent='You are offline — changes will not be saved until the connection is back.';document.body.appendChild(b);}}
 addEventListener('online',offBar);addEventListener('offline',offBar);
 
-function postRender(){decorate();selBar();scheduleAuto();try{safetyTick();}catch(e){}offBar();}
+let NAVT=0,LASTSEC='';
+document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('snav'))NAVT=t.scrollTop;},true);
+function settingsNav(){if(S.view!=='settings'){LASTSEC='';return;}
+  const n=$('.snav');if(n){n.scrollTop=NAVT;const on=n.querySelector('button.on');if(on){const r=on.getBoundingClientRect(),nr=n.getBoundingClientRect();if(r.top<nr.top||r.bottom>nr.bottom){n.scrollTop+=r.top-nr.top-nr.height/3;NAVT=n.scrollTop;}}}
+  if(LASTSEC&&LASTSEC!==S.sec){const c=$('.setl');if(c){const hb=document.querySelector('.top'),h=hb?hb.getBoundingClientRect().bottom:120,t=c.getBoundingClientRect().top;if(t<h)window.__fixY=Math.max(0,scrollY+t-h-12);}}
+  LASTSEC=S.sec;}
+function postRender(){decorate();selBar();scheduleAuto();try{safetyTick();}catch(e){}offBar();try{settingsNav();}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(!t||!t.dataset)return;
   if(t.dataset.hf!==undefined){HF()[t.dataset.hf]=t.value;S.lim={};render(false);return;}
   if(t.dataset.sf!==undefined){S.sfd=S.sfd||{};S.sfd[t.dataset.sf]=+t.value;return;}
