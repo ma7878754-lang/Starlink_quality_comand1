@@ -452,7 +452,7 @@ button.busy{opacity:.6;cursor:progress}
         <label class="wk"><span>WEEK</span><input id="weekInput" type="number" inputmode="numeric" min="1" max="300" value="1" aria-label="Week number"></label>
         <button class="ic" data-act="wk-next" aria-label="Next week">›</button>
         <div class="wkdate" id="weekMeta"></div>
-        <button class="ghost" data-act="wk-now">This week</button>
+        <button class="ghost" data-act="wk-now">Audit week</button>
       </div>
       <div class="tools" id="tools"></div>
     </div>
@@ -541,6 +541,7 @@ const fdt=d=>d.toLocaleDateString('en-GB',{weekday:'short'})+' '+d.getDate()+' '
 const fd=s=>{const d=pd(s);return d.getDate()+' '+mon(d)+' '+yy(d);};
 const wkLabel=n=>fdt(wkStart(n))+' – '+fdt(wkEnd(n));
 const curWeek=()=>Math.max(1,weekOf(new Date()));
+const auditWeek=()=>Math.max(1,weekOf(new Date())-1);   // audits are done on the week that just ended
 const monthName=ym=>{const p=ym.split('-');return new Date(+p[0],+p[1]-1,1).toLocaleDateString('en-GB',{month:'long'})+' '+p[0].slice(2);};
 
 /* ---------- demo data (memory only, never written) ---------- */
@@ -1231,7 +1232,7 @@ async function saveAudit(){
   const rec={tid:mate.id,name:mate.name,date:d.date,iid,score:Math.round(sc*10)/1000,af:!!d.af,focus:d.focus||'',tqt,fb:String(d.fb||'').trim()};
   {const ce=ctlRules(rec,ed);if(ce)return fail(ce);}
   let id;const oldA=ed?S.audits.find(a=>a.id===ed):null;let wk=oldA?oldA.week:S.week;
-  if(!ed||(oldA&&oldA.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
+  if(!ed||(oldA&&oldA.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk&&dw!==wk+1){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.audits.find(a=>a.id===ed);if(!old)return fail('That audit no longer exists.');
     const df=diffHtml([['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['Score',P(old.score),P(rec.score)],['Auto Fail',old.af?'Yes':'No',rec.af?'Yes':'No'],['Focus',old.focus,rec.focus],['TQT ticket',old.tqt,rec.tqt],['Note',old.fb,rec.fb],['Teammate',old.name,rec.name],['Week',old.week,wk]]);
     if(!df){S.editing=null;S.draft=blank();render(false);toast('Nothing changed');return;}
@@ -1255,7 +1256,7 @@ async function saveVal(){
   const m1=dupMsg('iid',iid,ed);if(m1)return fail(m1);if(tqt){const m2=dupMsg('tqt',tqt,ed);if(m2)return fail(m2);}
   const rec={tid:mate.id,name:mate.name,vt:vt.id,vtName:vt.name,result:d.result,date:d.date,iid,tqt,reason,fb:String(d.fb||'').trim()};
   const oldV=ed?S.validations.find(v=>v.id===ed):null;let wk=oldV?oldV.week:S.week;
-  if(!ed||(oldV&&oldV.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
+  if(!ed||(oldV&&oldV.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk&&dw!==wk+1){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.validations.find(v=>v.id===ed);if(!old)return fail('That validation no longer exists.');
     const df=diffHtml([['Result',old.result,rec.result],['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['TQT ticket',old.tqt,rec.tqt],['Reason',old.reason,rec.reason],['Note',old.fb,rec.fb],['Week',old.week,wk]]);
     if(!df){S.vf={typeId:'',tid:'',started:false,d:vblank(),editing:null};render(false);toast('Nothing changed');return;}
@@ -1451,7 +1452,7 @@ function vSettings(){
 function drawTabs(){const afN=A().filter(a=>a.week===S.week&&a.af).length;
   $('#tabs').innerHTML=viewsFor().map(t=>`<a href="#${t[0]}" ${S.view===t[0]?'aria-current="page"':''}>${esc(t[1])}${t[0]==='autofail'&&afN?'<i class="af-dot" title="Auto Fails this week"></i>':''}</a>`).join('');}
 function drawWeek(){const i=$('#weekInput');if(i&&document.activeElement!==i)i.value=S.week;const W=S.week;
-  $('#weekMeta').innerHTML=`<b>${esc(wkLabel(W))}</b><small>Week ${W} · ${yy(wkStart(W))}${W===curWeek()?' · this week':''}</small>`;}
+  $('#weekMeta').innerHTML=`<b>${esc(wkLabel(W))}</b><small>Week ${W} · ${yy(wkStart(W))}${W===auditWeek()?' · audit week':''}</small>`;}
 function setWeek(n){n=parseInt(n,10);if(isNaN(n))return;S.week=clamp(n,1,300);S.lim={};S.editing=null;S.draft={...blank(),tid:S.draft.tid,date:S.draft.date};render(false);}
 const VIEWS={coaching:vCoaching,global:vGlobal,refresh:vRefresh,overview:vOverview,log:vLog,validation:vValidation,insights:vInsights,autofail:vAutoFail,reports:vReports,team:vTeam,import:vImport,settings:vSettings};
 let lastGk='';
@@ -1515,7 +1516,7 @@ async function act(a,el){
   case'chpw':return doChangePw();
   case'signout':return signOut();
   case'go':if(d.sec)S.sec=d.sec;location.hash='#'+d.v;return;
-  case'wk-prev':return setWeek(S.week-1);case'wk-next':return setWeek(S.week+1);case'wk-now':return setWeek(curWeek());
+  case'wk-prev':return setWeek(S.week-1);case'wk-next':return setWeek(S.week+1);case'wk-now':return setWeek(auditWeek());
   case'week':setWeek(+d.w);location.hash='#overview';return;
   case'mate':return openMate(d.id);
   case'dr-more':S.lim.dr=1e9;return drawMate();
@@ -1592,7 +1593,7 @@ let rt,adminSubs=false;
 const rr=()=>{clearTimeout(rt);rt=setTimeout(()=>render(false),60);};
 async function boot(){
   try{setTheme(localStorage.getItem('slq.theme')||'daylight',true);}catch(e){setTheme('daylight',true);}
-  S.week=curWeek();try{S.entered=sessionStorage.getItem('slq.in')==='1';}catch(e){}
+  S.week=auditWeek();try{S.entered=sessionStorage.getItem('slq.in')==='1';}catch(e){}
   render(false);
   const [db,dl,art,user]=await Promise.all(['db','downloads','artifact','user'].map(n=>use(n)));
   S.db=db;S.dl=dl;S.art=art;
@@ -2869,7 +2870,7 @@ async function healthOrphans(){const tid=new Set(S.team.map(t=>t.id)),list=[['au
   S.grp=uid();await pool(list,6,([c,id])=>remove(c,id,c));S.grp='';logAct(`Moved ${list.length} orphaned records to the Recycle Bin`);toast(list.length+' moved');}
 
 /* ---------- week alignment (weeks run Monday to Sunday) ---------- */
-function weekMismatch(){const out=[];[['audits',S.audits],['validations',S.validations]].forEach(([c,a])=>a.forEach(r=>{if(!okDate(r.date))return;const w=weekOf(pd(r.date));if(w>=1&&typeof r.week==='number'&&w!==r.week)out.push([c,r,w]);}));return out;}
+function weekMismatch(){const out=[];[['audits',S.audits],['validations',S.validations]].forEach(([c,a])=>a.forEach(r=>{if(!okDate(r.date))return;const w=weekOf(pd(r.date));if(w>=1&&typeof r.week==='number'&&w!==r.week&&w!==r.week+1)out.push([c,r,w]);}));return out;}
 async function weekAlign(){if(!S.me.owner)return toast('Only the owner can re-align weeks');const L=weekMismatch();if(!L.length)return toast('Everything is already aligned');
   const g={};L.forEach(([c,r,w])=>{const k=r.week+'→'+w;g[k]=(g[k]||0)+1;});const top=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<li>Week ${esc(k.replace('→',' → Week '))}: ${plural(n,'record')}</li>`).join('');
   if(!await ask({title:`Re-align ${plural(L.length,'record')} by date?`,body:`<p>Each record moves to the week its <b>date</b> falls in (Monday to Sunday). Nothing is deleted, and each change is saved in History so you can restore it.</p><ul style="margin:8px 0 8px 18px">${top}</ul><p><b>Tip:</b> download a backup first (Settings → Backup).</p>`,confirm:'Re-align now'}))return;
