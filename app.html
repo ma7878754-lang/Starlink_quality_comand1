@@ -521,13 +521,14 @@ const S={cfg:mergeCfg({}),teams:[],users:[],team:[],audits:[],validations:[],act
   ai:{},err:'',db:null,sample:null,dl:null,art:null,theme:'daylight',entered:false,gate:'loading',idReady:false,credReady:false,cred:null,adm:false,
   me:{id:'',email:'',name:'',owner:false,role:null,roleId:null,teams:[]}};
 
-/* ---------- dates: weeks start on Saturday, every day counts ---------- */
+/* ---------- dates: weeks run Monday to Sunday, every day counts ---------- */
 const pad=n=>String(n).padStart(2,'0');
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const pd=s=>{const p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2],12);};
 const dnum=d=>Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
 const CF=()=>siteCfg();
-const anchorD=()=>pd(CF().anchor||'2025-11-15');
+const normA=s=>{const a=pd(s);a.setDate(a.getDate()+(8-a.getDay())%7);return a;};
+const anchorD=()=>normA(CF().anchor||'2025-11-15');
 const weekOf=d=>Math.floor((dnum(d)-dnum(anchorD()))/7)+1;
 const wkStart=n=>{const a=anchorD();a.setDate(a.getDate()+(n-1)*7);return a;};
 const wkEnd=n=>{const a=wkStart(n);a.setDate(a.getDate()+6);return a;};
@@ -759,7 +760,7 @@ function dailyPulse(W,list){
   for(let i=0;i<7;i++){const d=new Date(st.getTime()+i*864e5),k=ymd(d),l=list.filter(a=>a.date===k),sm=summarize(l);days.push({k,wd:d.toLocaleDateString('en-GB',{weekday:'short'}),dn:d.getDate(),n:l.length,avg:sm.avg,today:k===TODAY});}
   const mx=Math.max(1,...days.map(x=>x.n)),out=list.filter(a=>!days.some(d=>d.k===a.date)).length;
   return`<div class="pulse7">${days.map((d,i)=>`<div class="pd ${d.today?'today':''}" title="${d.n} audit${d.n===1?'':'s'}"><b>${d.n||''}</b><div class="bar2" style="--h:${d.n?Math.max(10,d.n/mx*100):0}%;--i:${i}"></div><span>${d.wd} ${d.dn}</span><small>${d.avg==null?'':Math.round(d.avg*100)+'%'}</small></div>`).join('')}</div>
-  ${out?`<p class="hint" style="margin-top:10px">${out} audit${out===1?'':'s'} in this week ${out===1?'has':'have'} a date outside Sat–Fri and ${out===1?'is':'are'} not shown above.</p>`:''}`;}
+  ${out?`<p class="hint" style="margin-top:10px">${out} audit${out===1?'':'s'} in this week ${out===1?'has':'have'} a date outside Mon–Sun and ${out===1?'is':'are'} not shown above.</p>`:''}`;}
 
 /* ---------- login, password, profile ---------- */
 const b64=u=>btoa(String.fromCharCode(...u));
@@ -889,7 +890,7 @@ function vOverview(){
   <div class="grid2">
     <section class="panel"><div class="ph"><h2>Week ${W} leaderboard</h2><span class="hint">Tick = target</span></div>${leaderboard(ws.rows,'lb')}</section>
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-      <section class="panel"><div class="ph"><h2>Daily pulse</h2><span class="hint">Saturday to Friday</span></div>${dailyPulse(W,list)}</section>
+      <section class="panel"><div class="ph"><h2>Daily pulse</h2><span class="hint">Monday to Sunday</span></div>${dailyPulse(W,list)}</section>
       ${tabOK('validation')?`<section class="panel"><div class="ph"><h2>Validations</h2>${vl.length?`<button class="ghost" data-act="go" data-v="validation">Open</button>`:''}</div>
         ${vl.length?`<div class="chips"><span class="chip">${vv} valid</span><span class="chip">${vl.length-vv} not valid</span>${Object.keys(byType).map(k=>`<span class="chip">${esc(k)} · ${byType[k]}</span>`).join('')}</div>`:'<p class="hint">No validations logged for this week yet.</p>'}</section>`:''}
     </div>
@@ -1226,14 +1227,15 @@ async function saveAudit(){
   if(tqt){const m2=dupMsg('tqt',tqt,ed);if(m2)return fail(m2);}
   const rec={tid:mate.id,name:mate.name,date:d.date,iid,score:Math.round(sc*10)/1000,af:!!d.af,focus:d.focus||'',tqt,fb:String(d.fb||'').trim()};
   {const ce=ctlRules(rec,ed);if(ce)return fail(ce);}
-  let id;
+  let id;const oldA=ed?S.audits.find(a=>a.id===ed):null;let wk=oldA?oldA.week:S.week;
+  if(!ed||(oldA&&oldA.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.audits.find(a=>a.id===ed);if(!old)return fail('That audit no longer exists.');
-    const df=diffHtml([['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['Score',P(old.score),P(rec.score)],['Auto Fail',old.af?'Yes':'No',rec.af?'Yes':'No'],['Focus',old.focus,rec.focus],['TQT ticket',old.tqt,rec.tqt],['Note',old.fb,rec.fb],['Teammate',old.name,rec.name]]);
+    const df=diffHtml([['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['Score',P(old.score),P(rec.score)],['Auto Fail',old.af?'Yes':'No',rec.af?'Yes':'No'],['Focus',old.focus,rec.focus],['TQT ticket',old.tqt,rec.tqt],['Note',old.fb,rec.fb],['Teammate',old.name,rec.name],['Week',old.week,wk]]);
     if(!df){S.editing=null;S.draft=blank();render(false);toast('Nothing changed');return;}
     if(!await ask({title:'Save changes to this audit?',body:`<p>This updates the saved audit for <b>${esc(mate.name)}</b> (Week ${old.week}):</p>${df}`,confirm:'Save changes'}))return;
-    const {id:_i,...rest}=old;Object.assign(rest,rec,{editedBy:S.me.email||'',editedAt:Date.now()});id=ed;if(!await put('audits',id,rest,'audits',true))return;}
-  else{id=uid();if(!await put('audits',id,{code:mkCode('AUD'),week:S.week,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'audits',true))return;}
-  logAct((ed?'Edited':'Added')+' audit: '+mate.name+', Week '+(ed?(S.audits.find(a=>a.id===ed)||{}).week:S.week)+', '+P(rec.score));
+    const {id:_i,...rest}=old;Object.assign(rest,rec,{week:wk,editedBy:S.me.email||'',editedAt:Date.now()});id=ed;if(!await put('audits',id,rest,'audits',true))return;}
+  else{id=uid();if(!await put('audits',id,{code:mkCode('AUD'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'audits',true))return;}
+  logAct((ed?'Edited':'Added')+' audit: '+mate.name+', Week '+wk+', '+P(rec.score));
   S.editing=null;S.err='';S.draft={...blank(),date:d.date};render(false);toast(ed?'Audit updated':'Audit added');}
 async function delAudit(id){const a=S.audits.find(x=>x.id===id);if(!a)return;const m=mateOf(a.tid);
   if(!await ask({title:'Delete this audit?',body:`<p>This permanently removes the audit for <b>${esc(m?m.name:a.name)}</b>: Week ${a.week}, ${P(a.score)}${a.af?', Auto Fail':''}, Interaction ID ${esc(a.iid||'—')}.</p><p>Its Interaction ID${a.tqt?' and TQT ticket':''} become available again. This cannot be undone.</p>`,confirm:'Delete audit',danger:true}))return;
@@ -1249,12 +1251,14 @@ async function saveVal(){
   if(rule==='required'&&!tqt)return fail('This validation type needs a TQT ticket number.');
   const m1=dupMsg('iid',iid,ed);if(m1)return fail(m1);if(tqt){const m2=dupMsg('tqt',tqt,ed);if(m2)return fail(m2);}
   const rec={tid:mate.id,name:mate.name,vt:vt.id,vtName:vt.name,result:d.result,date:d.date,iid,tqt,reason,fb:String(d.fb||'').trim()};
+  const oldV=ed?S.validations.find(v=>v.id===ed):null;let wk=oldV?oldV.week:S.week;
+  if(!ed||(oldV&&oldV.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.validations.find(v=>v.id===ed);if(!old)return fail('That validation no longer exists.');
-    const df=diffHtml([['Result',old.result,rec.result],['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['TQT ticket',old.tqt,rec.tqt],['Reason',old.reason,rec.reason],['Note',old.fb,rec.fb]]);
+    const df=diffHtml([['Result',old.result,rec.result],['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['TQT ticket',old.tqt,rec.tqt],['Reason',old.reason,rec.reason],['Note',old.fb,rec.fb],['Week',old.week,wk]]);
     if(!df){S.vf={typeId:'',tid:'',started:false,d:vblank(),editing:null};render(false);toast('Nothing changed');return;}
     if(!await ask({title:'Save changes to this validation?',body:`<p>This updates the saved validation for <b>${esc(mate.name)}</b>:</p>${df}`,confirm:'Save changes'}))return;
-    const {id:_i,...rest}=old;if(!await put('validations',ed,Object.assign(rest,rec,{editedBy:S.me.email||'',editedAt:Date.now()}),'validations',true))return;}
-  else if(!await put('validations',uid(),{code:mkCode('VAL'),week:S.week,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'validations',true))return;
+    const {id:_i,...rest}=old;if(!await put('validations',ed,Object.assign(rest,rec,{week:wk,editedBy:S.me.email||'',editedAt:Date.now()}),'validations',true))return;}
+  else if(!await put('validations',uid(),{code:mkCode('VAL'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'validations',true))return;
   logAct((ed?'Edited':'Added')+' validation: '+mate.name+', '+vt.name+', '+rec.result);
   S.err='';S.vf=ed?{typeId:'',tid:'',started:false,d:vblank(),editing:null}:{...vf,d:{...vblank(),date:d.date}};render(false);toast(ed?'Validation updated':'Validation saved');}
 async function delVal(id){const v=S.validations.find(x=>x.id===id);if(!v)return;
@@ -1286,21 +1290,23 @@ async function delMate(id){const t=mateOf(id);if(!t)return;const na=S.audits.fil
 /* ---------- settings ---------- */
 const clone=o=>JSON.parse(JSON.stringify(o));
 const lastLogin=em=>{const l=S.logins.filter(x=>String(x.email).toLowerCase()===em).sort((a,b)=>b.ts-a.ts)[0];return l?new Date(l.ts).toLocaleString('en-GB',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'}):'Never';};
-function sGeneral(){const g=S.gen||(S.gen={teamName:CF().teamName,anchor:CF().anchor,required:CF().required,trendAlert:CF().trendAlert});
-  const cw=okDate(g.anchor)?Math.floor((dnum(new Date())-dnum(pd(g.anchor)))/7)+1:'—';
+function sGeneral(){const g=S.gen||(S.gen={teamName:CF().teamName,anchor:ymd(anchorD()),required:CF().required,trendAlert:CF().trendAlert});
+  const cw=okDate(g.anchor)?Math.floor((dnum(new Date())-dnum(normA(g.anchor)))/7)+1:'—',pw=parseInt(g.pw,10)||cw,pa=okDate(g.anchor)?normA(g.anchor):null,pv=pa&&pw>=1?(()=>{const s=new Date(pa);s.setDate(s.getDate()+(pw-1)*7);const e=new Date(s);e.setDate(e.getDate()+6);return fdt(s)+' – '+fdt(e);})():'—';
   return`<section class="panel"><div class="ph"><h2>General</h2></div><div class="form">
    <div class="fld c6"><label for="g-name">Dashboard name</label><input id="g-name" class="in" data-b="gen.teamName"></div>
-   <div class="fld c3"><label for="g-anc">Week 1 starts on (a Saturday)</label><input id="g-anc" type="date" class="in" data-b="gen.anchor"></div>
+   <div class="fld c3"><label for="g-anc">Week 1 starts on (a Monday)</label><input id="g-anc" type="date" class="in" data-b="gen.anchor"></div>
    <div class="fld c3"><label for="g-req">Audits per teammate each week</label><input id="g-req" type="number" min="1" class="in" data-b="gen.required"></div>
    <div class="fld c3"><label for="g-tr">Score-drop alert (pts)</label><input id="g-tr" type="number" min="1" class="in" data-b="gen.trendAlert"></div>
-   <div class="fld c9 hint" style="justify-content:flex-end">With this start date, today falls in Week ${cw}. Weeks run Saturday to Friday with no days off.</div>
+   <div class="fld c9 hint" style="justify-content:flex-end">With this start date, today falls in Week ${cw}. Weeks run Monday to Sunday with no days off.</div>
+   <div class="fld c3"><label for="g-pw">Preview week number</label><input id="g-pw" type="number" min="1" class="in" data-b="gen.pw" placeholder="${cw}"></div><div class="fld c9 hint" style="justify-content:flex-end"><b>Week ${pw}</b> = ${pv}</div>
+   <div class="fld c3"><label for="g-hw">Or: make week number…</label><input id="g-hw" type="number" min="1" class="in" data-b="gen.hw" placeholder="56"></div><div class="fld c3"><label for="g-hd">…start on this Monday</label><input id="g-hd" type="date" class="in" data-b="gen.hd"></div><div class="fld c3" style="justify-content:flex-end"><button class="btn sec" data-act="gen-helper">Set Week 1 from this</button></div>
    <div class="fld c12"><button class="btn" data-act="save-general">Save general settings</button></div></div></section>`;}
 async function saveGeneral(){
   const g=S.gen,c=CF(),name=String(g.teamName||'').trim(),req=parseInt(g.required,10),tr=parseFloat(g.trendAlert);
-  if(!name)return toast('Enter a dashboard name');if(!okDate(g.anchor)||pd(g.anchor).getDay()!==6)return toast('Week 1 must start on a Saturday');
+  if(!name)return toast('Enter a dashboard name');if(!okDate(g.anchor)||pd(g.anchor).getDay()!==1)return toast('Week 1 must start on a Monday');
   if(!(req>=1&&req<=20))return toast('Audits per week must be 1 to 20');if(!(tr>=0.5&&tr<=50))return toast('Alert must be 0.5 to 50 points');
-  const df=diffHtml([['Dashboard name',c.teamName,name],['Week 1 starts',c.anchor,g.anchor],['Audits per week',c.required,req],['Score-drop alert',c.trendAlert,tr]]);if(!df)return toast('Nothing changed');
-  if(!await ask({title:'Save general settings?',body:`${df}${g.anchor!==c.anchor?'<p><b>Heads up:</b> changing the start date moves every week number to different calendar dates. Saved audits keep their week numbers, so they will appear under different dates.</p>':''}`,confirm:'Save settings',danger:g.anchor!==c.anchor}))return;
+  const df=diffHtml([['Dashboard name',c.teamName,name],['Week 1 starts',ymd(anchorD()),g.anchor],['Audits per week',c.required,req],['Score-drop alert',c.trendAlert,tr]]);if(!df)return toast('Nothing changed');
+  if(!await ask({title:'Save general settings?',body:`${df}${g.anchor!==ymd(anchorD())?'<p><b>Heads up:</b> changing the start date moves every week number to different calendar dates. Saved audits keep their week numbers. Afterwards, use Settings → Data Health → Week alignment to re-align records by their date.</p>':''}`,confirm:'Save settings',danger:g.anchor!==ymd(anchorD())}))return;
   if(await saveCfgNow({teamName:name,anchor:g.anchor,required:req,trendAlert:tr})){logAct('Changed general settings');S.gen=null;render(false);toast('Settings saved');}}
 function sScoring(){const s=S.sc||(S.sc={target:+(CF().target*100).toFixed(1),excellent:+(CF().excellent*100).toFixed(1)});
   return`<section class="panel"><div class="ph"><h2>Scoring</h2></div><div class="form">
@@ -1759,7 +1765,7 @@ function vOverview(){
   <div class="grid2">
     ${bw('leaderboard')?`<section class="panel"><div class="ph"><h2>Week ${W} leaderboard</h2><span class="hint">Tick = target</span></div>${leaderboard(ws.rows,'lb')}</section>`:''}
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-      ${bw('pulse')?`<section class="panel"><div class="ph"><h2>Daily pulse</h2><span class="hint">Saturday to Friday</span></div>${dailyPulse(W,list)}</section>`:''}
+      ${bw('pulse')?`<section class="panel"><div class="ph"><h2>Daily pulse</h2><span class="hint">Monday to Sunday</span></div>${dailyPulse(W,list)}</section>`:''}
       ${bw('validations')&&tabOK('validation')?`<section class="panel"><div class="ph"><h2>Validations</h2></div>
         ${vl.length?`<div class="vov">${donut(vv,vl.length-vv,0,'Valid','Not valid','',P0(vv/vl.length))}${valBars(vl)}</div>`:'<p class="hint">No validations logged for this week yet.</p>'}</section>`:''}</div></div>
   ${bw('signals')?`<section class="panel"><div class="ph"><h2>Signals · Week ${W}</h2>${tabOK('insights')?'<button class="ghost" data-act="go" data-v="insights">All insights →</button>':''}</div><div class="bul">${sig.map(s=>`<div class="bl ${s.tone}"><i>${s.i}</i><span>${esc(s.t)}</span></div>`).join('')}</div></section>`:''}`;}
@@ -2831,6 +2837,7 @@ function healthChecks(){const out=[],T=S.team,tid=new Set(T.map(t=>t.id)),add=(i
   add('dupi','Repeated Interaction IDs',dI?'warn':'ok',dI,dI?`${dI} Interaction ID${dI===1?' is':'s are'} used by more than one audit. Use History to see if one was edited.`:'Every Interaction ID is unique.',dI?['log','Open Audit Log']:null);
   const bad=S.audits.filter(a=>typeof a.score!=='number'||a.score<0||a.score>1||typeof a.week!=='number'||!a.date).length;
   add('bad','Audits with invalid values',bad?'bad':'ok',bad,bad?'Missing date, week, or a score outside 0–100%.':'All scores, weeks and dates look valid.',bad?['log','Open Audit Log']:null);
+  const wal=weekMismatch();add('walign','Week alignment',wal.length?'warn':'ok',wal.length,wal.length?`${wal.length} audit${wal.length===1?'':'s'}/validation${wal.length===1?'':'s'} have a date outside the week they are saved in (weeks run Monday to Sunday). Review them and re-align by date.`:'Every record sits in the week its date belongs to.',wal.length&&S.me.owner?['walign','Review & re-align']:null);
   const od=S.coaching.filter(c=>cqOpen(c)&&c.due&&c.due<TODAY).length,nc=S.coaching.filter(c=>cqOpen(c)&&!c.coach).length;
   add('cqod','Overdue coaching',od?'warn':'ok',od,od?'Sessions past their date and still open.':'No overdue sessions.',od?['coaching','Open Coaching']:null);
   add('cqnc','Requests without a coach',nc?'warn':'ok',nc,nc?'Assign a coach so the Team Leader gets notified.':'Every open request has a coach.',nc?['coaching','Open Coaching']:null);
@@ -2845,10 +2852,20 @@ function healthChecks(){const out=[],T=S.team,tid=new Set(T.map(t=>t.id)),add=(i
 function sHealth(){if(!isAdmin())return'';const L=healthChecks(),bad=L.filter(x=>x.level==='bad').length,warn=L.filter(x=>x.level==='warn').length,ok=!bad&&!warn;
   return`<section class="panel"><div class="ph"><h2>Data Health</h2></div>
   <div class="hhead ${bad?'bad':warn?'warn':'ok'}"><b>${ok?'Everything looks healthy':bad?`${bad} problem${bad===1?'':'s'} to fix${warn?` and ${warn} warning${warn===1?'':'s'}`:''}`:`${warn} thing${warn===1?'':'s'} need attention`}</b><span>Checked just now, from the data loaded in your browser.</span></div>
-  <div class="hl">${L.map(x=>`<div class="hrow"><span class="hdot ${x.level}" aria-label="${x.level}"></span><div class="hb"><b>${esc(x.title)}${x.level!=='ok'&&x.count?` <span class="chip">${x.count}</span>`:''}</b><small>${esc(x.msg)}</small></div>${x.fix?(x.fix[0]==='orph'?`<button class="ghost bad" data-act="hl-orph">${esc(x.fix[1])}</button>`:['teammates','backup'].includes(x.fix[0])?`<button class="ghost" data-act="set-sec" data-v="${x.fix[0]}">${esc(x.fix[1])}</button>`:x.fix[0]==='coaching'?`<a class="ghost" href="#coaching">${esc(x.fix[1])}</a>`:`<a class="ghost" href="#${x.fix[0]}">${esc(x.fix[1])}</a>`):''}</div>`).join('')}</div></section>`;}
+  <div class="hl">${L.map(x=>`<div class="hrow"><span class="hdot ${x.level}" aria-label="${x.level}"></span><div class="hb"><b>${esc(x.title)}${x.level!=='ok'&&x.count?` <span class="chip">${x.count}</span>`:''}</b><small>${esc(x.msg)}</small></div>${x.fix?(x.fix[0]==='orph'?`<button class="ghost bad" data-act="hl-orph">${esc(x.fix[1])}</button>`:x.fix[0]==='walign'?`<button class="ghost" data-act="wk-align">${esc(x.fix[1])}</button>`:['teammates','backup'].includes(x.fix[0])?`<button class="ghost" data-act="set-sec" data-v="${x.fix[0]}">${esc(x.fix[1])}</button>`:x.fix[0]==='coaching'?`<a class="ghost" href="#coaching">${esc(x.fix[1])}</a>`:`<a class="ghost" href="#${x.fix[0]}">${esc(x.fix[1])}</a>`):''}</div>`).join('')}</div></section>`;}
 async function healthOrphans(){const tid=new Set(S.team.map(t=>t.id)),list=[['audits',S.audits],['validations',S.validations],['coaching',S.coaching]].flatMap(([c,a])=>a.filter(x=>x.tid&&!tid.has(x.tid)).map(x=>[c,x.id]));if(!list.length)return;
   if(!await ask({title:`Move ${list.length} orphaned records to the Recycle Bin?`,body:'<p>They belong to teammates that no longer exist. You can restore them from the Recycle Bin.</p>',confirm:'Move to Recycle Bin'}))return;
   S.grp=uid();await pool(list,6,([c,id])=>remove(c,id,c));S.grp='';logAct(`Moved ${list.length} orphaned records to the Recycle Bin`);toast(list.length+' moved');}
+
+/* ---------- week alignment (weeks run Monday to Sunday) ---------- */
+function weekMismatch(){const out=[];[['audits',S.audits],['validations',S.validations]].forEach(([c,a])=>a.forEach(r=>{if(!okDate(r.date))return;const w=weekOf(pd(r.date));if(w>=1&&typeof r.week==='number'&&w!==r.week)out.push([c,r,w]);}));return out;}
+async function weekAlign(){if(!S.me.owner)return toast('Only the owner can re-align weeks');const L=weekMismatch();if(!L.length)return toast('Everything is already aligned');
+  const g={};L.forEach(([c,r,w])=>{const k=r.week+'→'+w;g[k]=(g[k]||0)+1;});const top=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<li>Week ${esc(k.replace('→',' → Week '))}: ${plural(n,'record')}</li>`).join('');
+  if(!await ask({title:`Re-align ${plural(L.length,'record')} by date?`,body:`<p>Each record moves to the week its <b>date</b> falls in (Monday to Sunday). Nothing is deleted, and each change is saved in History so you can restore it.</p><ul style="margin:8px 0 8px 18px">${top}</ul><p><b>Tip:</b> download a backup first (Settings → Backup).</p>`,confirm:'Re-align now'}))return;
+  toast('Re-aligning…');let ok=0;await pool(L,6,async([c,r,w])=>{const {id,...rest}=r;if(await put(c,id,{...rest,week:w,movedFrom:r.movedFrom!=null?r.movedFrom:r.week,movedBy:S.me.email||'',movedAt:Date.now()},c,true))ok++;});
+  const wm=new Map(L.map(([c,r,w])=>[r.id,w])),cq=S.coaching.filter(x=>x.aid&&wm.has(x.aid)&&x.auditWeek!==wm.get(x.aid));
+  await pool(cq,6,async x=>{const {id,...rest}=x;await put('coaching',id,{...rest,auditWeek:wm.get(x.aid)},'coaching',true);});
+  logAct(`Re-aligned ${ok} records to their date's week`);toast(`${plural(ok,'record')} re-aligned`+(ok<L.length?` · ${L.length-ok} failed`:''));render(false);}
 
 /* ---------- Backup ---------- */
 function sBackup(){if(!isAdmin())return'';const sf=sfCfg(),age=sf.lastBackup?Math.floor((Date.now()-sf.lastBackup)/864e5):null,due=age===null||age>=sf.backupEvery;
@@ -2887,6 +2904,8 @@ async function actJ(a,el){const d=el?el.dataset:{};
   case'safety-save':{if(await saveCfgNow({safety:{...sfCfg(),...(S.sfd||{})}})){S.sfd=null;toast('Saved');render(false);}return;}
   case'bk-now':return backupNow();
   case'hl-orph':return healthOrphans();
+  case'wk-align':return weekAlign();
+  case'gen-helper':{const g=S.gen;if(!g)return;const n=parseInt(g.hw,10);if(!(n>=1&&n<=300)||!okDate(g.hd)||pd(g.hd).getDay()!==1)return toast('Enter a week number and a Monday date');const a=pd(g.hd);a.setDate(a.getDate()-(n-1)*7);g.anchor=ymd(a);g.pw=n;return render(false);}
   default:return false;}}
 
 boot();
