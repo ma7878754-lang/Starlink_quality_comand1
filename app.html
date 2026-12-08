@@ -1232,7 +1232,7 @@ async function saveAudit(){
   const rec={tid:mate.id,name:mate.name,date:d.date,iid,score:Math.round(sc*10)/1000,af:!!d.af,focus:d.focus||'',tqt,fb:String(d.fb||'').trim()};
   {const ce=ctlRules(rec,ed);if(ce)return fail(ce);}
   let id;const oldA=ed?S.audits.find(a=>a.id===ed):null;let wk=oldA?oldA.week:S.week;
-  if(!ed||(oldA&&oldA.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk&&dw!==wk+1){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
+  if(!ed||(oldA&&oldA.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(false&&dw>=1&&dw<wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.audits.find(a=>a.id===ed);if(!old)return fail('That audit no longer exists.');
     const df=diffHtml([['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['Score',P(old.score),P(rec.score)],['Auto Fail',old.af?'Yes':'No',rec.af?'Yes':'No'],['Focus',old.focus,rec.focus],['TQT ticket',old.tqt,rec.tqt],['Note',old.fb,rec.fb],['Teammate',old.name,rec.name],['Week',old.week,wk]]);
     if(!df){S.editing=null;S.draft=blank();render(false);toast('Nothing changed');return;}
@@ -1256,7 +1256,7 @@ async function saveVal(){
   const m1=dupMsg('iid',iid,ed);if(m1)return fail(m1);if(tqt){const m2=dupMsg('tqt',tqt,ed);if(m2)return fail(m2);}
   const rec={tid:mate.id,name:mate.name,vt:vt.id,vtName:vt.name,result:d.result,date:d.date,iid,tqt,reason,fb:String(d.fb||'').trim()};
   const oldV=ed?S.validations.find(v=>v.id===ed):null;let wk=oldV?oldV.week:S.week;
-  if(!ed||(oldV&&oldV.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(dw>=1&&dw!==wk&&dw!==wk+1){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
+  if(!ed||(oldV&&oldV.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(false&&dw>=1&&dw<wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.validations.find(v=>v.id===ed);if(!old)return fail('That validation no longer exists.');
     const df=diffHtml([['Result',old.result,rec.result],['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['TQT ticket',old.tqt,rec.tqt],['Reason',old.reason,rec.reason],['Note',old.fb,rec.fb],['Week',old.week,wk]]);
     if(!df){S.vf={typeId:'',tid:'',started:false,d:vblank(),editing:null};render(false);toast('Nothing changed');return;}
@@ -2870,7 +2870,7 @@ async function healthOrphans(){const tid=new Set(S.team.map(t=>t.id)),list=[['au
   S.grp=uid();await pool(list,6,([c,id])=>remove(c,id,c));S.grp='';logAct(`Moved ${list.length} orphaned records to the Recycle Bin`);toast(list.length+' moved');}
 
 /* ---------- week alignment (weeks run Monday to Sunday) ---------- */
-function weekMismatch(){const out=[];[['audits',S.audits],['validations',S.validations]].forEach(([c,a])=>a.forEach(r=>{if(!okDate(r.date))return;const w=weekOf(pd(r.date));if(w>=1&&typeof r.week==='number'&&w!==r.week&&w!==r.week+1)out.push([c,r,w]);}));return out;}
+function weekMismatch(){const out=[];return out;[['audits',S.audits],['validations',S.validations]].forEach(([c,a])=>a.forEach(r=>{if(!okDate(r.date))return;const w=weekOf(pd(r.date));if(w>=1&&typeof r.week==='number'&&w<r.week)out.push([c,r,w]);}));return out;}
 async function weekAlign(){if(!S.me.owner)return toast('Only the owner can re-align weeks');const L=weekMismatch();if(!L.length)return toast('Everything is already aligned');
   const g={};L.forEach(([c,r,w])=>{const k=r.week+'→'+w;g[k]=(g[k]||0)+1;});const top=Object.entries(g).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,n])=>`<li>Week ${esc(k.replace('→',' → Week '))}: ${plural(n,'record')}</li>`).join('');
   if(!await ask({title:`Re-align ${plural(L.length,'record')} by date?`,body:`<p>Each record moves to the week its <b>date</b> falls in (Monday to Sunday). Nothing is deleted, and each change is saved in History so you can restore it.</p><ul style="margin:8px 0 8px 18px">${top}</ul><p><b>Tip:</b> download a backup first (Settings → Backup).</p>`,confirm:'Re-align now'}))return;
