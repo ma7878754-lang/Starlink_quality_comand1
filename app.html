@@ -439,6 +439,13 @@ a.ghost{text-decoration:none;display:inline-flex;align-items:center}
 .snav{top:150px;max-height:calc(100vh - 170px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin;scroll-padding:12px}
 @media(max-width:900px){.snav{max-height:none;overflow-y:visible;overflow-x:auto}}
 button.busy{opacity:.6;cursor:progress}
+.strow{display:grid;grid-template-columns:110px 1.2fr 1.5fr 1.2fr auto;gap:12px;align-items:center;padding:12px 4px;border-top:1px solid var(--line,rgba(128,128,128,.2))}
+.strow:first-of-type{border-top:0}.strow small{display:block;opacity:.65;font-size:12px;margin-top:2px}.strow.dn{opacity:.55}
+.stlv{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.stlv.l1{background:rgba(234,179,8,.18);color:#a16207}.stlv.l2{background:rgba(249,115,22,.18);color:#c2410c}.stlv.l3{background:rgba(239,68,68,.18);color:#b91c1c}.stlv.l4{background:#7f1d1d;color:#fff}
+[data-theme=orbit] .stlv.l1{color:#facc15}[data-theme=orbit] .stlv.l2{color:#fb923c}[data-theme=orbit] .stlv.l3{color:#f87171}
+@media(max-width:900px){.strow{grid-template-columns:1fr 1fr}}
+.pill.valid{background:rgba(255,107,107,.16);color:var(--bad)}.pill.invalid{background:rgba(61,220,151,.16);color:var(--good)}
 </style>
 
 <canvas id="sky" aria-hidden="true"></canvas>
@@ -510,9 +517,9 @@ const DEF_CFG={teamName:'Starlink',target:.85,excellent:.95,required:1,trendAler
   roles:DEF_ROLES,brand:{},alerts:{sound:true,voice:false,days:3,every:60,roles:['admin','qa','lead']},ai:{on:true,proactive:true,roles:['admin','qa','lead','viewer']},sheets:{url:'',hook:'',on:false,key:'',pull:false,every:5,tabs:{audits:'Audits',validations:'Validations',team:'Teammates',refresh:'Refreshments'}},sites:[]};
 const mergeCfg=d=>({...DEF_CFG,...d,focus:d.focus||DEF_CFG.focus,vtypes:d.vtypes||DEF_CFG.vtypes,roles:d.roles||DEF_CFG.roles,brand:{...DEF_CFG.brand,...(d.brand||{})},alerts:{...DEF_CFG.alerts,...(d.alerts||{})},ai:{...DEF_CFG.ai,...(d.ai||{})},sheets:{...DEF_CFG.sheets,...(d.sheets||{}),tabs:{...DEF_CFG.sheets.tabs,...((d.sheets||{}).tabs||{})}},sites:d.sites||[]});
 const THEMES=[['daylight','Daylight','linear-gradient(135deg,#ffffff,#8cc2f5)'],['orbit','Orbit','linear-gradient(135deg,#0b1220,#4aa9e6)']];
-const SECS=[['general','General'],['brand','Branding'],['scoring','Scoring'],['focus','Focus areas'],['vtypes','Validation types'],['teammates','Teammates'],['ops','Command Structure'],['history','History'],['trash','Recycle Bin'],['health','Data Health'],['backup','Backup'],['teams','Teams'],['sites','Sites'],['coaching','Coaching'],['control','Control center'],['controls','Controls'],['users','Users'],['roles','Roles & permissions'],['alerts','Notifications'],['sheets','Google Sheets & import'],['activity','Activity log'],['data','Data & archive'],['updates','Updates']];
+const SECS=[['general','General'],['brand','Branding'],['scoring','Scoring'],['focus','Focus areas'],['vtypes','Validation types'],['teammates','Teammates'],['ops','Command Structure'],['history','History'],['trash','Recycle Bin'],['health','Data Health'],['backup','Backup'],['strikes','Strikes'],['teams','Teams'],['sites','Sites'],['coaching','Coaching'],['control','Control center'],['controls','Controls'],['users','Users'],['roles','Roles & permissions'],['alerts','Notifications'],['sheets','Google Sheets & import'],['activity','Activity log'],['data','Data & archive'],['updates','Updates']];
 const TODAY=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
-const blank=()=>({tid:'',date:TODAY,iid:'',score:'',af:false,focus:'',tqt:'',fb:''});
+const blank=()=>({tid:'',date:TODAY,iid:'',score:'',af:false,focus:'',tqt:'',fb:'',chan:'',crit:''});
 const vblank=()=>({date:TODAY,iid:'',tqt:'',result:'valid',reason:'',fb:''});
 const S={cfg:mergeCfg({}),teams:[],users:[],team:[],audits:[],validations:[],act:[],logins:[],upd:{meta:null,parts:{},hist:[]},
   view:'overview',week:1,sort:'priority',q:{},lim:{},tie:{top:false,low:false},fs:{},
@@ -909,15 +916,15 @@ function logForm(){
   return`<section class="panel"><div class="ph"><h2>${ed?'Edit audit':'New audit'} <span class="pill none" style="margin-left:8px">Week ${S.week}</span></h2>${ed?'<button class="ghost" data-act="cancel-edit">Cancel edit</button>':''}</div>
   ${ts.length?'':`<div class="banner info" style="margin-bottom:14px">No teammates are available yet. Ask your administrator.</div>`}
   <div class="form">
-    <div class="fld c4"><label for="f-tid">Teammate</label><select id="f-tid" class="in" data-b="draft.tid"><option value="">Choose…</option>${ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
+    <div class="fld c4"><label for="f-tid">Teammate</label><input class="in" type="search" data-tsearch="f-tid" placeholder="Search name or EID…" autocomplete="off" aria-label="Search teammate by name or EID" style="margin-bottom:6px"><select id="f-tid" class="in" data-b="draft.tid"><option value="">Choose…</option>${ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.eid?' · '+esc(t.eid):''}</option>`).join('')}</select></div>
     <div class="fld c2"><label for="f-eid">EID</label><input id="f-eid" class="in" readonly value="${esc(mate?mate.eid||'':'')}" placeholder="auto"></div>
     <div class="fld c2"><label for="f-date">Audit date</label><input id="f-date" type="date" class="in" data-b="draft.date"></div>
     <div class="fld c4"><label for="f-iid">Interaction ID</label><input id="f-iid" class="in" data-b="draft.iid" data-dup="iid" autocomplete="off"><div class="hint warn" id="h-iid"></div></div>
     <div class="fld c2"><label for="f-score">Score %</label><input id="f-score" type="number" class="in" min="0" max="100" step="0.1" inputmode="decimal" data-b="draft.score" placeholder="e.g. 88"></div>
     <div class="fld c2"><span class="lab">Auto Fail</span><div class="seg" role="group" aria-label="Auto Fail"><button type="button" data-act="af-set" data-v="0" class="${d.af?'':'on'}">No</button><button type="button" data-act="af-set" data-v="1" class="${d.af?'on yes':''}">Yes</button></div></div>
-    <div class="fld c4"><label for="f-focus">Focus area</label><select id="f-focus" class="in" data-b="draft.focus"><option value="">None</option>${CF().focus.filter(Boolean).map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
+    <div class="fld c4"><label for="f-focus">Focus area${S.draft.af?' <span class="hint">(required for Auto Fail)</span>':''}</label><select id="f-focus" class="in" data-b="draft.focus"><option value="">None</option>${CF().focus.filter(Boolean).map(f=>`<option>${esc(f)}</option>`).join('')}</select></div>
     <div class="fld c4"><label for="f-tqt">TQT ticket # (optional)</label><input id="f-tqt" class="in" data-b="draft.tqt" data-dup="tqt" placeholder="e.g. TQT-123456" autocomplete="off" maxlength="32"><div class="hint warn" id="h-tqt"></div></div>
-    <div class="fld c12"><label for="f-fb">Note (optional)</label><textarea id="f-fb" class="in" data-b="draft.fb" rows="2" placeholder="Only if something needs saying"></textarea></div>
+    <div class="fld c12"><label for="f-fb">Note ${S.draft.af?'<span class="hint">(required for an Auto Fail)</span>':'(optional)'}</label><textarea id="f-fb" class="in" data-b="draft.fb" rows="2" placeholder="${S.draft.af?'Explain why this is an Auto Fail':'Only if something needs saying'}"></textarea></div>
     <div class="fld c12" style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="err" id="f-err">${esc(S.err)}</span><button class="btn" data-act="save-audit" ${ro?'disabled':''}>${ed?'Save changes':'Add audit'}</button></div>
   </div></section>`;}
 function vLog(){
@@ -948,7 +955,7 @@ function vForm(){
   if(!perm('add')&&!vf.editing)return'<div class="banner info">Your role can view validations but not add them.</div>';
   if(!vf.started||!vt||!mate)return`<section class="panel"><div class="ph"><h2>New validation</h2><span class="hint">Choose the type and the teammate to begin</span></div>
    <div class="form"><div class="fld c5"><label for="v-type">Validation type</label><select id="v-type" class="in" data-b="vf.typeId"><option value="">Choose…</option>${CF().vtypes.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
-   <div class="fld c4"><label for="v-tid">Teammate</label><select id="v-tid" class="in" data-b="vf.tid"><option value="">Choose…</option>${ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></div>
+   <div class="fld c4"><label for="v-tid">Teammate</label><input class="in" type="search" data-tsearch="v-tid" placeholder="Search name or EID…" autocomplete="off" aria-label="Search teammate by name or EID" style="margin-bottom:6px"><select id="v-tid" class="in" data-b="vf.tid"><option value="">Choose…</option>${ts.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}${t.eid?' · '+esc(t.eid):''}</option>`).join('')}</select></div>
    <div class="fld c3" style="justify-content:flex-end"><button class="btn" data-act="vstart" ${ro?'disabled':''}>Start</button></div></div></section>`;
   const d=vf.d,rule=vt.tqt||'optional';
   return`<section class="panel"><div class="ph"><h2>${vf.editing?'Edit validation':'New validation'}</h2><div class="btns"><span class="tag">${esc(vt.name)}</span><span class="tag">${esc(mate.name)} · EID ${esc(mate.eid||'—')}</span><button class="ghost" data-act="vchange">${vf.editing?'Cancel edit':'Change'}</button></div></div>
@@ -956,7 +963,7 @@ function vForm(){
    <div class="fld c3"><label for="v-date">Validation date</label><input id="v-date" type="date" class="in" data-b="vf.d.date"></div>
    <div class="fld c4"><label for="v-iid">Interaction ID</label><input id="v-iid" class="in" data-b="vf.d.iid" data-dup="iid" autocomplete="off"><div class="hint warn" id="h-iid"></div></div>
    ${rule!=='off'?`<div class="fld c3"><label for="v-tqt">TQT ticket # ${rule==='required'?'':'(optional)'}</label><input id="v-tqt" class="in" data-b="vf.d.tqt" data-dup="tqt" maxlength="32" autocomplete="off"><div class="hint warn" id="h-tqt"></div></div>`:''}
-   <div class="fld c2"><span class="lab">Result</span><div class="seg"><button type="button" data-act="vres" data-v="valid" class="${d.result==='valid'?'on good':''}">Valid</button><button type="button" data-act="vres" data-v="invalid" class="${d.result==='invalid'?'on yes':''}">Not valid</button></div></div>
+   <div class="fld c2"><span class="lab">Result</span><div class="seg"><button type="button" data-act="vres" data-v="valid" class="${d.result==='valid'?'on yes':''}">Valid</button><button type="button" data-act="vres" data-v="invalid" class="${d.result==='invalid'?'on good':''}">Not valid</button></div></div>
    <div class="fld c6"><label for="v-reason">Reason</label>${vt.reasons&&vt.reasons.length?`<select id="v-reason" class="in" data-b="vf.d.reason"><option value="">Choose…</option>${vt.reasons.map(r=>`<option>${esc(r)}</option>`).join('')}</select>`:`<select id="v-reason" class="in" disabled><option>No reasons set up yet</option></select><div class="hint">${isAdmin()?'Add reasons in Settings → Validation types.':'An administrator adds the reasons to choose from.'}</div>`}</div>
    <div class="fld c6"><label for="v-fb">Note (optional)</label><input id="v-fb" class="in" data-b="vf.d.fb" autocomplete="off" placeholder="Only if something needs saying"></div>
    <div class="fld c12" style="flex-direction:row;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><span class="err" id="f-err">${esc(S.err)}</span><button class="btn" data-act="save-val" ${ro?'disabled':''}>${vf.editing?'Save changes':'Save validation'}</button></div>
@@ -967,12 +974,12 @@ function vValidation(){
   rows=rows.filter(v=>{const m=ts.find(t=>t.id===v.tid);return matchQ('val',m&&m.name,m&&m.eid,v.iid,v.tqt,v.reason,v.fb,v.qa,v.vtName);});
   rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))||(b.ts||0)-(a.ts||0));const sh=rows.slice(0,lim('val'));
   return`<div class="pagehead"><div><div class="eyebrow">Validation</div><h1>Week ${W}</h1></div>
-   ${hst([[all.length,'validations'],[ok,'valid','good'],[all.length-ok,'not valid',all.length-ok?'bad':''],[all.length?P0(ok/all.length):'—','valid rate']])}</div>
+   ${hst([[all.length,'validations'],[ok,'valid',ok?'bad':''],[all.length-ok,'not valid','good'],[all.length?P0(ok/all.length):'—','valid rate']])}</div>
   ${slowBanner()}${roBanner()}${vForm()}
   <section class="panel"><div class="ph"><h2>Validations in Week ${W}</h2><div class="chips">${[['','All'],['valid','Valid'],['invalid','Not valid']].map(o=>`<button class="chip ${vlf.res===o[0]?'on':''}" data-act="vlr" data-v="${o[0]}">${o[1]}</button>`).join('')}</div></div>
   ${all.length?bar('val','Search name, EID, Interaction ID, TQT, reason, QA',`<select class="in mini" data-b="vlf.type" aria-label="Type"><option value="">All types</option>${CF().vtypes.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select>`):''}
   ${sh.length?`<div class="tw"><table><thead><tr><th>ID</th><th>Teammate</th><th>Type</th><th>Result</th><th>Date</th><th>Interaction ID</th><th>TQT #</th><th>Reason</th><th>Note</th><th>QA</th><th></th></tr></thead><tbody>
-  ${sh.map(v=>{const m=ts.find(t=>t.id===v.tid);return`<tr class="${v.result==='invalid'?'rowaf':''}"><td><span class="tag">${esc(codeOf('VAL',v))}</span></td><td class="nm">${esc(m?m.name:v.name||'Removed teammate')}<small>${esc(m?m.eid||'':'')}</small></td><td>${esc(v.vtName||'—')}</td><td><span class="pill ${v.result}">${v.result==='valid'?'Valid':'Not valid'}</span></td><td>${v.date?fd(v.date):'—'}</td><td>${esc(v.iid||'—')}</td><td>${v.tqt?`<span class="tag">${esc(v.tqt)}</span>`:'<span class="dim">—</span>'}</td><td>${esc(v.reason||'—')}</td><td class="fb">${esc(v.fb||'')}</td><td>${esc(v.qa||'—')}</td>
+  ${sh.map(v=>{const m=ts.find(t=>t.id===v.tid);return`<tr class="${v.result==='valid'?'rowaf':''}"><td><span class="tag">${esc(codeOf('VAL',v))}</span></td><td class="nm">${esc(m?m.name:v.name||'Removed teammate')}<small>${esc(m?m.eid||'':'')}</small></td><td>${esc(v.vtName||'—')}</td><td><span class="pill ${v.result}">${v.result==='valid'?'Valid':'Not valid'}</span></td><td>${v.date?fd(v.date):'—'}</td><td>${esc(v.iid||'—')}</td><td>${v.tqt?`<span class="tag">${esc(v.tqt)}</span>`:'<span class="dim">—</span>'}</td><td>${esc(v.reason||'—')}</td><td class="fb">${esc(v.fb||'')}</td><td>${esc(v.qa||'—')}</td>
    <td style="white-space:nowrap">${perm('edit')?`<button class="ghost" data-act="vedit" data-id="${esc(v.id)}">Edit</button> `:''}${perm('del')?`<button class="ghost bad" data-act="vdel" data-id="${esc(v.id)}">Delete</button>`:''}</td></tr>`;}).join('')}</tbody></table></div>${pager('val',rows.length,sh.length)}`
   :`<div class="empty"><b>${all.length?'No validations match':'No validations for Week '+W+' yet'}</b>${all.length?'Try a different search or filter.':'Choose a type and a teammate above to log the first one.'}</div>`}</section>`;}
 
@@ -1226,6 +1233,8 @@ async function saveAudit(){
   if(!okDate(d.date))return fail('Choose the audit date.');
   const iid=String(d.iid||'').trim();if(!iid)return fail('Enter the Interaction ID.');
   const sc=parseFloat(String(d.score).replace(',','.'));if(isNaN(sc)||sc<0||sc>100)return fail('Score must be a number from 0 to 100.');
+  if(d.af&&!d.focus)return fail('Choose a Focus area. It is required for an Auto Fail.');
+  if(d.af&&!String(d.fb||'').trim())return fail('Write a note explaining the Auto Fail. It is required.');
   const tqt=String(d.tqt||'').trim();
   const m1=dupMsg('iid',iid,ed);if(m1)return fail(m1);
   if(tqt){const m2=dupMsg('tqt',tqt,ed);if(m2)return fail(m2);}
@@ -1234,13 +1243,13 @@ async function saveAudit(){
   let id;const oldA=ed?S.audits.find(a=>a.id===ed):null;let wk=oldA?oldA.week:S.week;
   if(!ed||(oldA&&oldA.date!==rec.date)){const dw=okDate(rec.date)?weekOf(pd(rec.date)):0;if(false&&dw>=1&&dw<wk){if(!await ask({title:`This date is in Week ${dw}`,body:`<p><b>${esc(fd(rec.date))}</b> falls in <b>Week ${dw}</b> (${esc(wkLabel(dw))}). Weeks run Monday to Sunday, and each date belongs to exactly one week.</p><p>Save it in Week ${dw}?</p>`,confirm:`Save in Week ${dw}`}))return;wk=dw;}}
   if(ed){const old=S.audits.find(a=>a.id===ed);if(!old)return fail('That audit no longer exists.');
-    const df=diffHtml([['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['Score',P(old.score),P(rec.score)],['Auto Fail',old.af?'Yes':'No',rec.af?'Yes':'No'],['Focus',old.focus,rec.focus],['TQT ticket',old.tqt,rec.tqt],['Note',old.fb,rec.fb],['Teammate',old.name,rec.name],['Week',old.week,wk]]);
+    const df=diffHtml([['Date',old.date,rec.date],['Interaction ID',old.iid,rec.iid],['Score',P(old.score),P(rec.score)],['Auto Fail',old.af?'Yes':'No',rec.af?'Yes':'No'],['Focus',old.focus,rec.focus],['Channel',old.chan||'',rec.chan],['Failed criterion',old.crit||'',rec.crit],['TQT ticket',old.tqt,rec.tqt],['Note',old.fb,rec.fb],['Teammate',old.name,rec.name],['Week',old.week,wk]]);
     if(!df){S.editing=null;S.draft=blank();render(false);toast('Nothing changed');return;}
     if(!await ask({title:'Save changes to this audit?',body:`<p>This updates the saved audit for <b>${esc(mate.name)}</b> (Week ${old.week}):</p>${df}`,confirm:'Save changes'}))return;
     const {id:_i,...rest}=old;Object.assign(rest,rec,{week:wk,editedBy:S.me.email||'',editedAt:Date.now()});id=ed;if(!await put('audits',id,rest,'audits',true))return;}
   else{id=d._sid||(d._sid=uid());if(!await put('audits',id,{code:mkCode('AUD'),week:wk,...rec,qa:qaName(),qaEmail:S.me.email||'',ts:Date.now()},'audits',true))return;}
   logAct((ed?'Edited':'Added')+' audit: '+mate.name+', Week '+wk+', '+P(rec.score));
-  S.editing=null;S.err='';S.draft={...blank(),date:d.date};render(false);toast(ed?'Audit updated':'Audit added');}
+  S.editing=null;S.err='';S.draft={...blank(),date:d.date};render(false);toast(ed?'Audit updated':'Audit added');setTimeout(()=>{try{stNotice(id);}catch(e){}},700);}
 async function delAudit(id){const a=S.audits.find(x=>x.id===id);if(!a)return;const m=mateOf(a.tid);
   if(!await ask({title:'Delete this audit?',body:`<p>This permanently removes the audit for <b>${esc(m?m.name:a.name)}</b>: Week ${a.week}, ${P(a.score)}${a.af?', Auto Fail':''}, Interaction ID ${esc(a.iid||'—')}.</p><p>Its Interaction ID${a.tqt?' and TQT ticket':''} become available again. This cannot be undone.</p>`,confirm:'Delete audit',danger:true}))return;
   if(await remove('audits',id,'audits')){logAct('Deleted audit: '+(m?m.name:a.name)+', Week '+a.week);if(S.editing===id){S.editing=null;S.draft=blank();}toast('Audit deleted');}}
@@ -1532,7 +1541,7 @@ async function act(a,el){
   case'lgf':S.lg.f=d.v;S.lim.log=LIM;return render(false);
   case'pick':S.draft.tid=d.id;render(false);{const f=$('#f-iid');if(f){f.scrollIntoView({block:'center'});f.focus();}}return;
   case'save-audit':return saveAudit();
-  case'edit':{const a=S.audits.find(x=>x.id===d.id);if(!a)return;S.editing=a.id;S.draft={tid:a.tid,date:a.date||TODAY,iid:a.iid||'',score:+(a.score*100).toFixed(1),af:!!a.af,focus:a.focus||'',tqt:a.tqt||'',fb:a.fb||''};S.err='';render(false);scrollTo(0,0);return;}
+  case'edit':{const a=S.audits.find(x=>x.id===d.id);if(!a)return;S.editing=a.id;S.draft={tid:a.tid,date:a.date||TODAY,iid:a.iid||'',score:+(a.score*100).toFixed(1),af:!!a.af,focus:a.focus||'',tqt:a.tqt||'',fb:a.fb||'',chan:a.chan||'',crit:a.crit||''};S.err='';render(false);scrollTo(0,0);return;}
   case'cancel-edit':S.editing=null;S.draft=blank();S.err='';return render(false);
   case'del':return delAudit(d.id);
   /* validation */
@@ -1675,7 +1684,7 @@ function alertBar(){const n=notifList().filter(x=>!isRead(x.id)&&x.level>=2)[0];
   return`<div class="alertbar l${n.level}" role="alert"><span class="ab-i">${n.level>=3?'⚠':'●'}</span><span><b>${esc(n.title)}</b> · ${esc(n.text)}</span><span class="btns"><button class="btn sec" data-act="notif" data-id="${esc(n.id)}" data-v="${esc(n.view)}" data-sec="${esc(n.sec||'')}">Open</button><button class="ghost" data-act="notif-dismiss" data-id="${esc(n.id)}">Dismiss</button></span></div>`;}
 function drawBell(){const el=$('#tools .bell');if(el)el.outerHTML=bellHtml();}
 function bellPop(){const old=$('#bellpop');if(old){old.remove();return;}const l=notifList(),d=document.createElement('div');d.id='bellpop';
-  d.innerHTML=`<div class="bp-h"><b>Notifications</b>${l.length?'<button class="ghost" data-act="notif-all">Mark all read</button>':''}</div>${l.length?l.map(n=>`<button class="bp-i l${n.level} ${isRead(n.id)?'rd':''}" data-act="notif" data-id="${esc(n.id)}" data-v="${esc(n.view)}" data-sec="${esc(n.sec||'')}"><b>${esc(n.title)}</b><span>${esc(n.text)}</span></button>`).join(''):'<div class="empty" style="padding:22px">You are all caught up.</div>'}`;document.body.appendChild(d);}
+  d.innerHTML=`<div class="bp-h"><b>Notifications</b><span class="btns">${l.some(n=>!isRead(n.id))?'<button class="ghost" data-act="notif-all">Mark all read</button>':''}${l.some(n=>isRead(n.id))?'<button class="ghost" data-act="notif-clear">Clear read</button>':''}</span></div>${l.length?l.map(n=>`<button class="bp-i l${n.level} ${isRead(n.id)?'rd':''}" data-act="notif" data-id="${esc(n.id)}" data-v="${esc(n.view)}" data-sec="${esc(n.sec||'')}"><b>${esc(n.title)}</b><span>${esc(n.text)}</span></button>`).join(''):'<div class="empty" style="padding:22px">You are all caught up.</div>'}`;document.body.appendChild(d);}
 function beep(level){try{const c=new(window.AudioContext||window.webkitAudioContext)();let t=c.currentTime;for(let i=0;i<Math.min(3,level);i++){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=level>=3?880:660;o.connect(g);g.connect(c.destination);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.28);o.start(t);o.stop(t+.3);t+=.36;}}catch(e){}}
 const announced=new Set();
 function checkAlerts(fire){if(S.gate!=='ok')return;const al=CF().alerts||{};let any=false;
@@ -1779,7 +1788,7 @@ function vOverview(){
     <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
       ${bw('pulse')?`<section class="panel"><div class="ph"><h2>Daily pulse</h2><span class="hint">Monday to Sunday</span></div>${dailyPulse(W,list)}</section>`:''}
       ${bw('validations')&&tabOK('validation')?`<section class="panel"><div class="ph"><h2>Validations</h2></div>
-        ${vl.length?`<div class="vov">${donut(vv,vl.length-vv,0,'Valid','Not valid','',P0(vv/vl.length))}${valBars(vl)}</div>`:'<p class="hint">No validations logged for this week yet.</p>'}</section>`:''}</div></div>
+        ${vl.length?`<div class="vov">${donut(vl.length-vv,0,vv,'Not valid','','Valid',P0(vv/vl.length))}${valBars(vl)}</div>`:'<p class="hint">No validations logged for this week yet.</p>'}</section>`:''}</div></div>
   ${bw('signals')?`<section class="panel"><div class="ph"><h2>Signals · Week ${W}</h2>${tabOK('insights')?'<button class="ghost" data-act="go" data-v="insights">All insights →</button>':''}</div><div class="bul">${sig.map(s=>`<div class="bl ${s.tone}"><i>${s.i}</i><span>${esc(s.t)}</span></div>`).join('')}</div></section>`:''}`;}
 function drawWeek(){const i=$('#weekInput');if(i&&document.activeElement!==i)i.value=S.week;$('#weekMeta').innerHTML=`<b>${esc(wkLabel(S.week))}</b>`;}
 
@@ -1870,7 +1879,7 @@ function sArchive(){const a=S.arch||(S.arch={k:'audits',hide:{},gq:''}),k=a.k,ro
    <div class="chips" style="margin-bottom:10px">${ARCH.map(x=>`<button class="chip ${k===x[0]?'on':''}" data-act="arch-k" data-v="${x[0]}">${x[1]} · ${archRows(x[0]).length}</button>`).join('')}</div>
    ${rows.length?`${bar('arch','Search this list')}<details class="pick" style="margin-bottom:10px"><summary>Columns · ${vis.length} of ${cols.length}</summary><div class="pkb">${cols.map(c=>`<label><input type="checkbox" data-arch-col="${esc(k+c)}" ${a.hide[k+c]?'':'checked'}> ${esc(c)}</label>`).join('')}</div></details>
    <div class="tw"><table><thead><tr>${vis.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${sh.map(o=>`<tr>${vis.map(c=>`<td>${c==='ID'?`<span class="tag">${esc(o[c])}</span>`:esc(o[c]==null?'':o[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${pager('arch',f.length,sh.length)}`:'<div class="empty">Nothing here yet.</div>'}</section>`;}
-const SETX=()=>({history:sHistory,trash:sTrash,health:sHealth,backup:sBackup,teammates:sTeammates,ops:sOps,sites:sSites,brand:sBrand,alerts:sAlerts,sheets:()=>sSmart()+sSheets()+sImportPanel(),coaching:()=>sCoaching()+sAutoCoach(),controls:sControls,control:sControl,users:()=>sReqs()+sUsers(),data:()=>sData()+sArchive()});
+const SETX=()=>({strikes:sStrikes,history:sHistory,trash:sTrash,health:sHealth,backup:sBackup,teammates:sTeammates,ops:sOps,sites:sSites,brand:sBrand,alerts:sAlerts,sheets:()=>sSmart()+sSheets()+sImportPanel(),coaching:()=>sCoaching()+sAutoCoach(),controls:sControls,control:sControl,users:()=>sReqs()+sUsers(),data:()=>sData()+sArchive()});
 
 /* ---------- extra actions ---------- */
 async function actX(a,el){const d=el?el.dataset:{};
@@ -2188,7 +2197,8 @@ function notifList(){const out=notifList0();if(S.gate!=='ok'||!S.db||isDemo())re
     else if(mine&&c.status==='requested')out.push({id:`cqn:${c.id}`,level:2,view:'coaching',title:c.auto&&!c.due?'Set the coaching date':'Coaching assigned to you',text:c.auto&&!c.due?`${c.tname} · ${c.code}: logged automatically (${(c.reasons||[]).join(', ')}). Open it and schedule the session.`:`${c.tname}: ${(c.reasons||[]).join(', ')}.`});
     else if(mine&&c.due&&c.due<=tm)out.push({id:`cqd:${c.id}:${c.due}`,level:2,view:'coaching',title:'Coaching due soon',text:`${c.tname} · ${c.code} is due ${fmtD(c.due)}.`});});
   if(isAdmin()&&(S.audits.length+S.team.length)>0){const sf=sfCfg(),age=sf.lastBackup?Math.floor((Date.now()-sf.lastBackup)/864e5):null;if(age===null||age>=sf.backupEvery)out.push({id:'bk:'+(age===null?'n':Math.floor(age/sf.backupEvery)),level:2,view:'settings',title:'Backup due',text:age===null?'No backup has been downloaded yet. Settings → Backup.':`Last backup was ${age} days ago. Settings → Backup.`});}
-  return out.sort((a,b)=>b.level-a.level);}
+  try{stkNotifs().forEach(n=>out.push(n));}catch(e){}
+  return out.filter(n=>!isClr(n.id)).sort((a,b)=>b.level-a.level);}
 
 /* ---------- Settings: coaching ---------- */
 function sCoaching(){const cc=coachCfg(),d=S.cod||(S.cod={reasons:cc.reasons.join('\n'),coaches:cc.coaches.map(c=>c.email),dueDays:cc.dueDays});
@@ -2208,7 +2218,7 @@ const siteUsers=id=>{const ids=new Set(siteTeams(id).map(t=>t.id));return S.user
 const pc=v=>v>0?Math.round(v*1000)/10+'%':'Account default';
 function hst(items){return`<div class="hst">${items.map(x=>`<div class="${x[2]||''}"><b>${x[0]}</b><span>${esc(x[1])}</span></div>`).join('')}</div>`;}
 function valBars(list){const bt={};list.forEach(v=>{const k=v.vtName||'Other',t=bt[k]||(bt[k]={n:0,ok:0});t.n++;if(v.result==='valid')t.ok++;});const ks=Object.keys(bt).sort((a,b)=>bt[b].n-bt[a].n);
-  return`<div class="lb">${ks.map((k,i)=>`<div class="lbr" style="grid-template-columns:minmax(90px,160px) minmax(0,1fr) 70px;cursor:default"><span class="n" title="${esc(k)}">${esc(k)}</span><div class="trk"><div class="fillb ok" style="--to:${bt[k].ok/bt[k].n*100}%;--i:${i}"></div></div><span class="v sc" title="valid of total">${bt[k].ok}/${bt[k].n}</span></div>`).join('')}</div>`;}
+  return`<div class="lb">${ks.map((k,i)=>`<div class="lbr" style="grid-template-columns:minmax(90px,160px) minmax(0,1fr) 70px;cursor:default"><span class="n" title="${esc(k)}">${esc(k)}</span><div class="trk"><div class="fillb ok" style="--to:${bt[k].ok/bt[k].n*100}%;--i:${i};background:var(--bad)"></div></div><span class="v sc" title="valid of total">${bt[k].ok}/${bt[k].n}</span></div>`).join('')}</div>`;}
 function siteCard(s,i){const tm=siteTeams(s.id),g=grpStats(tm),W=S.week,c=CF(),tg=s.target>0?s.target:c.target,vals=[];
   for(let k=Math.max(1,W-7);k<=W;k++)vals.push(summarize(A().filter(a=>a.week===k&&g.ids.has(a.tid))).avg);
   const ppl=siteUsers(s.id).length,vv=g.vl.filter(v=>v.result==='valid').length;
@@ -2249,7 +2259,7 @@ function sitePeople(id){const s=sitesL().find(x=>x.id===id);if(!s)return;const t
     for(const x of ch){const {id:_i,...rest}=x.u;await put('users',x.u.id,{...rest,teamIds:x.nt},'users',true);}logAct('Updated people for site '+s.name);render(false);toast('People updated');return null;}});}
 
 /* ---------- Settings layout: grouped ---------- */
-const SECG=[['Workspace',['general','brand']],['Organisation',['teammates','ops','sites','teams','users','roles']],['Quality',['scoring','focus','vtypes','coaching']],['Control',['control','controls','activity']],['Safety',['history','trash','health','backup']],['Alerts',['alerts']],['Data',['sheets','data']],['System',['updates']]];
+const SECG=[['Workspace',['general','brand']],['Organisation',['teammates','ops','sites','teams','users','roles']],['Quality',['scoring','focus','vtypes','coaching','strikes']],['Control',['control','controls','activity']],['Safety',['history','trash','health','backup']],['Alerts',['alerts']],['Data',['sheets','data']],['System',['updates']]];
 function sImportPanel(){let h='';try{h=vImport();}catch(e){}return h.replace(/^[\s\S]*?<div class="pagehead">[\s\S]*?<\/h1><\/div><\/div>/,'').replace(/^(?:.|\n)*?(?=<section)/,'');}
 function vSettings(){
   if(!isAdmin())return'<div class="banner info">Settings are for administrators only.</div>';
@@ -2924,7 +2934,93 @@ async function actJ(a,el){const d=el?el.dataset:{};
   case'hl-orph':return healthOrphans();
   case'wk-align':return weekAlign();
   case'gen-helper':{const g=S.gen;if(!g)return;const n=parseInt(g.hw,10);if(!(n>=1&&n<=300)||!okDate(g.hd)||pd(g.hd).getDay()!==1)return toast('Enter a week number and a Monday date');const a=pd(g.hd);a.setDate(a.getDate()-(n-1)*7);g.anchor=ymd(a);g.pw=n;return render(false);}
+  default:return actK(a,el);}}
+/* ===== v3.13 Strike levels (Auto Fail only) ===== */
+const STK={d:null,bz:false,err:''};
+const stDef={days:60,owners:['Ahmed Hassan','The QA','Ops','Ops / HR']};
+const stCfg=()=>({...stDef,...(CF().strikes||{})});
+const stAct=['Coaching with the TL','Side-by-Side session with the QA','Out of the queue for shadowing with top performers','Disciplinary action'];
+const stNm=['1st','2nd','3rd','4th'];
+const dayN=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+function stCalc(){const c=stCfg(),g={},ev=[];
+  S.audits.filter(a=>a.af&&a.focus&&okDate(a.date)).forEach(a=>{const k=a.tid+'|'+a.focus;(g[k]||(g[k]=[])).push(a);});
+  Object.values(g).forEach(l=>{l.sort((x,y)=>String(x.date).localeCompare(String(y.date))||(x.ts||0)-(y.ts||0));let n=0,prev=null;
+    l.forEach((a,i)=>{n=prev&&dayN(prev.date,a.date)<=c.days?n+1:1;prev=a;const last=i===l.length-1;ev.push({a,n,level:Math.min(4,n),last,left:last?c.days-dayN(a.date,TODAY):null});});});
+  return ev.sort((x,y)=>String(y.a.date).localeCompare(String(x.a.date))||(y.a.ts||0)-(x.a.ts||0));}
+function stMissing(){return S.audits.filter(a=>a.af&&!a.focus).sort((x,y)=>String(y.date).localeCompare(String(x.date)));}
+function stNotice(id){if(!isAdmin())return;const e=stCalc().find(x=>x.a.id===id);if(e)toast(`${stNm[e.level-1]} Strike · ${e.a.name||''} · ${e.a.focus}. See Settings › Strikes`);}
+async function stLoad(){if(STK.bz)return;STK.bz=true;try{if(S.db){const r=await S.db.collection('strikes').get();STK.d={};r.docs.forEach(d=>STK.d[d.id]=d.data());}else STK.d={};STK.err='';}catch(e){STK.d={};STK.err='Could not load the saved actions.';}STK.bz=false;try{drawBell();}catch(e){}if(S.view==='settings'&&S.sec==='strikes')render(false);}
+const stF=()=>S.stf||(S.stf={s:'pending',l:''});
+function sStrikes(){if(!isAdmin())return'';if(STK.d===null){stLoad();return loadingP('Strikes');}
+  const c=stCfg(),f=stF(),all=stCalc(),miss=stMissing(),done=id=>STK.d[id]&&STK.d[id].done;
+  const rows=all.filter(e=>(f.s==='all'||(f.s==='done')===!!done(e.a.id))&&(!f.l||String(e.level)===f.l));
+  const pend=all.filter(e=>!done(e.a.id)).length,sh=rows.slice(0,lim('strk'));
+  const sel=(k,o,v)=>`<select class="in mini" data-stf="${k}" aria-label="${k}">${o.map(x=>`<option value="${x[0]}" ${v===x[0]?'selected':''}>${esc(x[1])}</option>`).join('')}</select>`;
+  const lv=n=>`<span class="stlv l${n}">${stNm[n-1]} Strike</span>`;
+  const rule=`<section class="panel"><div class="ph"><h2>Strike rules</h2></div>
+   <p class="hint" style="margin-bottom:12px">A strike is counted only for <b>Auto Fail</b> audits. Repeating the <b>same Focus area</b> for the <b>same teammate</b> within the window raises the level. After the window passes with no repeat, the count starts again at 1st. 4th is the highest level.</p>
+   <div class="form"><div class="fld c3"><label for="st-days">Window (days)</label><input id="st-days" class="in" type="number" min="1" max="365" value="${esc(c.days)}"></div>
+   ${[0,1,2,3].map(i=>`<div class="fld c3"><label for="st-o${i}">${stNm[i]} Strike owner</label><input id="st-o${i}" class="in" value="${esc(c.owners[i]||'')}"></div>`).join('')}
+   <div class="fld c12 hint">${stNm.map((n,i)=>`<b>${n}:</b> ${esc(stAct[i])}`).join(' · ')}</div>
+   <div class="fld c12"><button class="btn" data-act="st-save">Save strike rules</button></div></div></section>`;
+  const list=`<section class="panel"><div class="ph"><h2>Strikes · ${pend} waiting for action</h2><div class="btns">${sel('s',[['pending','Waiting'],['done','Done'],['all','All']],f.s)}${sel('l',[['','All levels'],['1','1st'],['2','2nd'],['3','3rd'],['4','4th']],f.l)}</div></div>
+   ${STK.err?`<div class="banner info">${esc(STK.err)}</div>`:''}
+   ${sh.length?sh.map(e=>{const a=e.a,dn=done(a.id),o=c.owners[e.level-1]||'';return`<div class="strow ${dn?'dn':''}"><div>${lv(e.level)}</div>
+     <div class="stm"><b>${esc(a.name||'')}</b><small>${esc(a.focus)}</small></div>
+     <div class="sta">${esc(stAct[e.level-1])}<small>Owner: ${esc(o)}</small></div>
+     <div class="std">${esc(fd(a.date))}<small>${esc(a.code||'')} · Week ${esc(a.week)}${e.last&&e.left!=null?(e.left>=0?` · resets in ${e.left} d`:' · window ended'):''}</small></div>
+     <div>${dn?`<span class="chip ok">Done</span> <button class="ghost" data-act="st-undo" data-id="${esc(a.id)}">Undo</button>`:`<button class="btn sec" data-act="st-done" data-id="${esc(a.id)}">Mark done</button>`}</div></div>`;}).join(''):`<div class="empty"><b>${all.length?'Nothing here with these filters':'No strikes yet'}</b><p class="hint">Strikes appear when an Auto Fail audit has a channel and a failed criterion.</p></div>`}
+   ${rows.length>sh.length?`<div class="more"><button class="ghost" data-act="more" data-v="strk">Show more</button></div>`:''}</section>`;
+  const mp=miss.length?`<section class="panel"><div class="ph"><h2>Auto Fails without a Focus area · ${miss.length}</h2></div><p class="hint" style="margin-bottom:8px">These are not counted as strikes until a Focus area is chosen. Open the audit and choose it.</p>
+   ${miss.slice(0,15).map(a=>`<div class="strow"><div><span class="chip">${esc(a.code||'')}</span></div><div class="stm"><b>${esc(a.name||'')}</b><small>${esc(fd(a.date))} · Week ${esc(a.week)}</small></div><div class="sta">Focus area missing</div><div></div><div><button class="btn sec" data-act="st-open" data-id="${esc(a.id)}">Open audit</button></div></div>`).join('')}${miss.length>15?`<p class="hint">…and ${miss.length-15} more.</p>`:''}</section>`:'';
+  return list+mp+rule;}
+document.addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.stf){stF()[t.dataset.stf]=t.value;S.lim={};render(false);}});
+async function actK(a,el){const d=el?el.dataset:{};
+  switch(a){
+  case'st-save':{const days=parseInt($('#st-days').value,10),L=id=>[...new Set($(id).value.split('\n').map(x=>x.trim()).filter(Boolean))];
+    const owners=[0,1,2,3].map(i=>$('#st-o'+i).value.trim());
+    if(!(days>=1&&days<=365))return toast('Window must be 1 to 365 days');
+    if(await saveCfgNow({strikes:{days,owners}})){logAct('Strike rules saved');render(false);toast('Strike rules saved');}return true;}
+  case'st-done':{const e=stCalc().find(x=>x.a.id===d.id);if(e&&e.level>=3&&!await ask({title:`Mark ${stNm[e.level-1]} Strike as done?`,body:`<p>${esc(e.a.name||'')} · ${esc(stAct[e.level-1])}</p><p>This is saved with your name and the date.</p>`,confirm:'Mark done'}))return true;
+    const v={done:true,ts:Date.now(),by:S.me.email||'',name:qaName()};await qset('strikes',d.id,v);(STK.d||(STK.d={}))[d.id]=v;logAct('Strike action done: '+(e?e.a.name+' '+stNm[e.level-1]:d.id));render(false);return true;}
+  case'st-undo':{const v={done:false,ts:Date.now(),by:S.me.email||'',name:qaName()};await qset('strikes',d.id,v);(STK.d||(STK.d={}))[d.id]=v;render(false);return true;}
+  case'st-open':{const au=S.audits.find(x=>x.id===d.id);if(!au)return true;S.week=au.week;location.hash='#log';setTimeout(()=>act('edit',{dataset:{id:au.id}}),150);return true;}
+  case'notif-clear':{const n=clearRead();const p=$('#bellpop');if(p)p.remove();drawBell();toast(n?`Cleared ${n} read notification${n===1?'':'s'}`:'No read notifications to clear');return true;}
   default:return false;}}
+
+/* automatic strike notifications + "Clear read" */
+function isClr(id){if(!S.clr){try{S.clr=JSON.parse(localStorage.getItem('slq.clr')||'{}');}catch(e){S.clr={};}}return !!S.clr[id];}
+function clearRead(){isClr('');const ids=notifList().filter(n=>isRead(n.id)).map(n=>n.id);ids.forEach(id=>S.clr[id]=Date.now());
+  try{const k=Object.keys(S.clr);if(k.length>500)k.sort((a,b)=>S.clr[a]-S.clr[b]).slice(0,200).forEach(x=>delete S.clr[x]);localStorage.setItem('slq.clr',JSON.stringify(S.clr));}catch(e){}return ids.length;}
+function stkNotifs(){if(!isAdmin()||S.gate!=='ok')return[];if(STK.d===null){stLoad();return[];}
+  const c=stCfg(),out=[],lim=new Date(Date.now()-14*864e5).toISOString().slice(0,10);
+  stCalc().forEach(e=>{const a=e.a;if((STK.d[a.id]&&STK.d[a.id].done)||String(a.date)<lim)return;
+    out.push({id:`stk:${a.id}:${e.level}`,level:e.level>=3?3:2,view:'settings',sec:'strikes',title:`${stNm[e.level-1]} Strike · ${a.name||''}`,text:`${a.focus}. ${stAct[e.level-1]} (${c.owners[e.level-1]||'owner not set'}).`});});
+  return out;}
+
+/* teammate search (name or EID) */
+document.addEventListener('input',e=>{const t=e.target;if(!t||!t.dataset||!t.dataset.tsearch)return;const sel=document.getElementById(t.dataset.tsearch);if(!sel)return;
+  if(!sel._all)sel._all=[...sel.options].map(o=>[o.value,o.textContent]);
+  const q=t.value.trim().toLowerCase(),cur=sel.value,rows=sel._all.filter(([v,x])=>!v||!q||x.toLowerCase().includes(q));
+  sel.innerHTML=rows.map(([v,x])=>`<option value="${esc(v)}" ${v===cur?'selected':''}>${esc(x)}</option>`).join('');
+  const real=rows.filter(r=>r[0]);if(q&&real.length===1&&sel.value!==real[0][0]){sel.value=real[0][0];sel.dispatchEvent(new Event('change',{bubbles:true}));}
+  if(q&&!real.length)sel.innerHTML='<option value="">No teammate matches</option>';});
+
+/* strike reports inside Overview, Insights and Reports (admins) */
+function stRepBody(mode){const ev=stCalc(),c=stCfg(),W=S.week,lv=n=>`<span class="stlv l${n}">${stNm[n-1]} Strike</span>`;
+  const wk=ev.filter(e=>e.a.week===W),cnt=l=>[1,2,3,4].map(n=>l.filter(e=>e.level===n).length);
+  const kp=(l,lab)=>cnt(l).map((n,i)=>`<div class="kpi"><div class="k">${stNm[i]} Strike</div><div class="v">${n}</div><div class="s">${lab}</div></div>`).join('');
+  const rowsH=l=>l.length?l.slice(0,10).map(e=>`<div class="strow"><div>${lv(e.level)}</div><div class="stm"><b>${esc(e.a.name||'')}</b><small>${esc(e.a.focus)}</small></div><div class="sta">${esc(stAct[e.level-1])}<small>Owner: ${esc(c.owners[e.level-1]||'')}</small></div><div class="std">${esc(fd(e.a.date))}<small>${esc(e.a.code||'')} · Week ${esc(e.a.week)}</small></div></div>`).join(''):'<div class="empty"><b>No strikes</b></div>';
+  if(mode==='overview')return`<div class="ph"><h2>Strikes · Week ${W}</h2><button class="ghost" data-act="go" data-v="settings" data-sec="strikes">Open Strikes</button></div><div class="kpis">${kp(wk,'this week')}</div>${wk.length?rowsH(wk):'<p class="hint">No Auto Fail strikes in this week.</p>'}`;
+  if(mode==='insights'){const act=ev.filter(e=>e.last&&e.left>=0),byF={};ev.forEach(e=>byF[e.a.focus]=(byF[e.a.focus]||0)+1);const top=Object.entries(byF).sort((a,b)=>b[1]-a[1]).slice(0,6),mx=top.length?top[0][1]:1;
+    const hi=act.filter(e=>e.level>=2).sort((x,y)=>y.level-x.level);
+    return`<div class="ph"><h2>Strike insights</h2></div><div class="kpis">${kp(act,'active now')}</div>
+     <div class="grid2"><div><div class="eyebrow" style="margin:8px 0">Focus areas with the most strikes</div>${top.length?`<div class="lb">${top.map(([k,n],i)=>`<div class="lbr" style="grid-template-columns:minmax(90px,170px) minmax(0,1fr) 40px;cursor:default"><span class="n">${esc(k)}</span><div class="trk"><div class="fillb ok" style="--to:${n/mx*100}%;--i:${i};background:var(--af)"></div></div><span class="v sc">${n}</span></div>`).join('')}</div>`:'<p class="hint">No strikes yet.</p>'}</div>
+     <div><div class="eyebrow" style="margin:8px 0">Repeat offenders (2nd strike or higher, still active)</div>${hi.length?rowsH(hi):'<p class="hint">Nobody is at 2nd strike or higher right now.</p>'}</div></div>`;}
+  const ws=[];for(let w=W;w>Math.max(0,W-8);w--)ws.push(w);
+  return`<div class="ph"><h2>Strike report · Week ${W}</h2><button class="ghost" data-act="go" data-v="settings" data-sec="strikes">Open Strikes</button></div>${rowsH(wk)}
+   <div class="eyebrow" style="margin:14px 0 8px">Last 8 weeks</div><div class="tw"><table><thead><tr><th>Week</th>${stNm.map(n=>`<th class="num">${n}</th>`).join('')}<th class="num">Total</th></tr></thead><tbody>${ws.map(w=>{const l=ev.filter(e=>e.a.week===w),k=cnt(l);return`<tr><td>Week ${w}</td>${k.map(n=>`<td class="num">${n}</td>`).join('')}<td class="num"><b>${l.length}</b></td></tr>`;}).join('')}</tbody></table></div>`;}
+['overview','insights','reports'].forEach(k=>{const f=VIEWS[k];if(!f)return;VIEWS[k]=()=>{let h=f();if(isAdmin()&&S.gate==='ok'&&!isDemo()){try{h+=`<section class="panel">${stRepBody(k)}</section>`;}catch(e){console.error(e);}}return h;};});
 
 boot();
 })();
