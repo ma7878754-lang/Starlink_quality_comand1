@@ -2168,7 +2168,7 @@ function vSettings(){
   if(!isAdmin())return'<div class="banner info">Settings are for administrators only.</div>';
   const fn=Object.assign({general:sGeneral,scoring:sScoring,focus:sFocus,vtypes:sVtypes,teams:sTeams,users:sUsers,roles:sRoles,activity:sActivity,data:sData,updates:sUpdates},SETX())[S.sec]||sGeneral,lab=Object.fromEntries(SECS);
   return`${slowBanner()}${roBanner()}<div class="pagehead"><div><div class="eyebrow">Administrator</div><h1>Settings</h1></div></div>
-  <div class="setl"><nav class="snav" aria-label="Settings sections">${SECG.map(g=>`<div class="sg">${esc(g[0])}</div>${g[1].map(k=>`<button class="${S.sec===k?'on':''}" data-act="set-sec" data-v="${k}">${esc(lab[k]||k)}</button>`).join('')}`).join('')}</nav><div style="display:flex;flex-direction:column;gap:16px;min-width:0">${fn()}</div></div>`;}
+  <div class="setl"><nav class="snav" aria-label="Settings sections">${SECG.map(g=>`<div class="sg">${esc(g[0])}</div>${g[1].map(k=>`<button class="${S.sec===k?'on':''}" data-act="set-sec" data-v="${k}">${esc(lab[k]||k)}</button>`).join('')}`).join('')}</nav><div class="setc" style="display:flex;flex-direction:column;gap:16px;min-width:0">${fn()}</div></div>`;}
 
 /* ---------- actions ---------- */
 async function actG0(a,el){const d=el?el.dataset:{};
@@ -3751,7 +3751,7 @@ function xAdvice(r){const o=[];const w=r.why.join(' ');if(/Auto Fail/.test(w))o.
 
 /* ---------- Risk Intelligence ---------- */
 function xRiskPage(){const L=xRisks(),c=xCfg(),h=L.filter(r=>r.band==='h'),m=L.filter(r=>r.band==='m'),plans=rcAll('riskact');
-  const row=r=>{const pl=plans.filter(p=>p.tid===r.m.id&&!p.done);return`<tr><td class="nm">${esc(r.m.name)}<small>${esc(r.m.eid||'')}</small></td><td>${rkPill(r)}</td><td class="hubwhy">${r.why.map(esc).join(' · ')||'No warning signs'}${xAdvice(r).length?`<small class="hint" style="display:block">Suggested: ${esc(xAdvice(r).join(' · '))}</small>`:''}</td><td>${pl.length?`<span class="tag">${pl.length} action${pl.length>1?'s':''}</span>`:'—'}</td><td style="white-space:nowrap"><button class="ghost" data-act="x-plan-new" data-id="${esc(r.m.id)}">Action plan</button> <a class="ghost" href="#people/${esc(r.m.id)}">360</a></td></tr>`;};
+  const row=r=>{const pl=plans.filter(p=>p.tid===r.m.id&&!p.done);return`<tr><td class="nm">${esc(r.m.name)}<small>${esc(r.m.eid||'')}</small></td><td>${rkPill(r)}</td><td class="hubwhy">${r.why.map(esc).join(' · ')||'No warning signs'}${xAdvice(r).length?`<small class="hint" style="display:block">Suggested: ${esc(xAdvice(r).join(' · '))}</small>`:''}</td><td>${pl.length?`<span class="tag">${pl.length} action${pl.length>1?'s':''}</span>`:'—'}</td><td style="white-space:nowrap"><button class="ghost" data-act="x-plan-new" data-id="${esc(r.m.id)}">Action plan</button> <button class="ghost" data-act="x-capa-for" data-id="${esc(r.m.id)}">CAPA</button> <a class="ghost" href="#people/${esc(r.m.id)}">360</a></td></tr>`;};
   const open=plans.filter(p=>!p.done);
   return`<div class="kpis">${nvKpi('High risk',h.length,'score ≥ '+c.hi,{cls:h.length?'bad':''})}${nvKpi('Medium',m.length,'score ≥ '+c.md)}${nvKpi('Low',L.length-h.length-m.length,'on track')}${nvKpi('Open action plans',open.length,'from risk review')}</div>
   <section class="panel"><div class="ph"><div><h2>Risk register</h2><small class="hint">Combines average vs target, decline, Auto Fails, strikes, overdue coaching, missed audits, repeated Focus areas and overdue CAPA. It never changes a score or confirms a violation.</small></div>${isAdmin()?`<button class="btn sec" data-act="x-risk-cfg">Thresholds</button>`:''}</div>
@@ -3908,7 +3908,7 @@ function pe360(id){const m=mateOf(id);if(!m)return`<section class="panel"><div c
   <div class="kpis">${nvKpi('Audits',mine.length,'all time')}${nvKpi('Last 4 weeks',qpc(hubRange(m.id,W-3,W)),'target '+qpc(tg),{cls:hubRange(m.id,W-3,W)!=null&&hubRange(m.id,W-3,W)<tg?'bad':'good'})}${nvKpi('Auto Fails',af.filter(a=>String(a.date)>=lim60).length,'last 60 days · '+af.length+' total')}${isAdmin()?nvKpi('Active strikes',act.length,act.map(e=>stNm[e.level-1]).join(', ')||'none'):''}${nvKpi('Open coaching',co.filter(cqOpen).length,co.length+' total')}${nvKpi('Open CAPA',capa.filter(capaOpen).length,capa.length+' total')}</div>
   <div class="grid2"><section class="panel"><div class="ph"><h2>Weekly trend</h2><small class="hint">last 12 weeks · dashed line = target</small></div>${nvLine(wk,[],tg)}</section><section class="panel"><div class="ph"><h2>Failed Focus areas</h2></div>${nvBars(fl.slice(0,8),fl[0]?fl[0][1]:0)}</section></div>
   ${fu.length?`<section class="panel"><div class="ph"><h2>Follow-ups waiting</h2></div>${fu.map(c=>`<div class="ztrow">${esc(c.code)} completed ${Math.floor((Date.now()-c.doneAt)/864e5)} days ago and no audit since.</div>`).join('')}</section>`:''}
-  <section class="panel"><div class="ph"><h2>Audit history</h2></div>${mine.length?`<div class="tw"><table><thead><tr><th>Audit</th><th>Date</th><th>Week</th><th>Score</th><th>Focus area</th><th>Interaction</th></tr></thead><tbody>${mine.slice(0,S.lim.pe||12).map(a=>`<tr><td><span class="chip">${esc(a.code||'')}</span></td><td>${esc(fd(a.date))}</td><td>${esc(a.week)}</td><td class="${a.af?'bad':a.score<tg?'warn':'good'}">${qpc(a.score)}${a.af?' · Auto Fail':''}</td><td>${esc(a.focus||'—')}</td><td>${esc(a.iid||'—')}</td></tr>`).join('')}</tbody></table></div>${moreBtn('pe',mine.length,12)}`:'<div class="empty"><b>No audits</b></div>'}</section>
+  <section class="panel"><div class="ph"><h2>Audit history</h2></div>${mine.length?`<div class="tw"><table><thead><tr><th>Audit</th><th>Date</th><th>Week</th><th>Score</th><th>Focus area</th><th>Interaction</th><th></th></tr></thead><tbody>${mine.slice(0,S.lim.pe||12).map(a=>`<tr><td><span class="chip">${esc(a.code||'')}</span></td><td>${esc(fd(a.date))}</td><td>${esc(a.week)}</td><td class="${a.af?'bad':a.score<tg?'warn':'good'}">${qpc(a.score)}${a.af?' · Auto Fail':''}</td><td>${esc(a.focus||'—')}</td><td>${esc(a.iid||'—')}</td><td>${a.af&&ztOn()&&tabOK('ztp')?`<button class="ghost" data-act="zt-from-audit" data-id="${esc(a.id)}">Report to ZTP</button>`:''}</td></tr>`).join('')}</tbody></table></div>${moreBtn('pe',mine.length,12)}`:'<div class="empty"><b>No audits</b></div>'}</section>
   ${isAdmin()?`<section class="panel"><div class="ph"><h2>Strikes</h2></div>${sk.length?`<div class="tw"><table><thead><tr><th>Date</th><th>Focus area</th><th>Level</th><th>State</th></tr></thead><tbody>${sk.map(e=>`<tr><td>${esc(fd(e.a.date))}</td><td>${esc(e.a.focus)}</td><td>${esc(stNm[e.level-1])}</td><td>${e.last&&e.left>=0?'Active · '+e.left+' days left':'Expired'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="hint">No strikes.</p>'}</section>`:''}
   ${zt?`<section class="panel"><div class="ph"><h2>ZTP incidents</h2></div>${ZT.d===null?'<p class="hint">Loading…</p>':zc.length?zc.map(c=>`<div class="ztrow"><a href="#ztp/case/${esc(c.id)}"><b>${esc(c.code)}</b></a> ${esc(c.catName||'')} · ${esc(c.status)}</div>`).join(''):'<p class="hint">No incidents.</p>'}</section>`:''}
   <section class="panel"><div class="ph"><h2>Coaching</h2></div>${co.length?co.map(c=>`<div class="ztrow"><b>${esc(c.code||'')}</b> ${esc(c.status)} · ${esc((c.reasons||[]).join(', '))}</div>`).join(''):'<p class="hint">No coaching.</p>'}</section>
@@ -3992,6 +3992,51 @@ EXT_ACT['rp-x']=async d=>{if(!(isAdmin()||perm('export')))return true;const r=rp
   else await saveFile(nm+'.xls',rpHtml(r).replace('<html>','<html xmlns:x="urn:schemas-microsoft-com:office:excel">'));return true;};
 EXT_ACT['rp-print']=d=>{document.body.classList.add('printrpt');setTimeout(()=>{try{window.print();}catch(e){toast('Printing is not available here. Export HTML and print it.');}document.body.classList.remove('printrpt');},60);return true;};
 (function(){const s=document.createElement('style');s.id='phase3bcss';s.textContent=`.exstrip{margin-bottom:14px}.nfrow{display:flex;justify-content:space-between;gap:12px;align-items:center}.nfrow.rd{opacity:.6}.nfrow.l3{border-left:3px solid var(--bad)}.nfrow.l2{border-left:3px solid var(--warn)}@media print{body.printrpt #app>*:not(#main),body.printrpt #tabs,body.printrpt header,body.printrpt .rail,body.printrpt .subnav,body.printrpt .btns,body.printrpt .pagehead,body.printrpt .form{display:none!important}}`;document.head.appendChild(s);})();
+
+/* ===== v5.4 navigation polish, independent settings layout, configuration ownership, cross-links ===== */
+/* --- icons: one distinct icon per destination --- */
+Object.assign(RAIL_ICON,{'quality':'M3 3h8v8H3zM13 3h8v5h-8zM13 11h8v10h-8zM3 14h8v7H3z','quality/planner':'M7 3v3M17 3v3M4 7h16v14H4zM4 11h16','quality/scorecards':'M5 3h14v18H5zM9 8h6M9 12h6M9 16h3','quality/evaluations':'M5 3h14v18H5zM9 12l2 2 4-4','quality/calibration':'M4 12h16M8 7v10M16 5v14','quality/disputes':'M12 3v18M6 7h12M6 7l-3 7h6zM18 7l-3 7h6z','quality/qaperf':'M3 17l6-6 4 4 8-8M15 7h6v6','quality/governance':'M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z',
+ 'excellence':'M12 3l10 18H2zM12 10v5','excellence/coaching':'M4 20c0-4 3-6 8-6s8 2 8 6M12 3a4 4 0 100 8 4 4 0 000-8z','excellence/rca':'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5','excellence/capa':'M5 12l4 4 10-10','excellence/improve':'M12 20V6M6 12l6-6 6 6','excellence/analytics':'M4 20V10M10 20V4M16 20v-8M22 20H2',
+ 'cfg/scoring':'M12 3v18M4 8h16M6 15h12','cfg/focus':'M12 4a8 8 0 100 16 8 8 0 000-16zM12 9a3 3 0 100 6 3 3 0 000-6z','cfg/vtypes':'M5 7h14M5 12h14M5 17h9','cfg/coaching':'M4 20c0-4 3-6 8-6s8 2 8 6M12 3a4 4 0 100 8 4 4 0 000-8z','cfg/alerts':'M6 9a6 6 0 0112 0c0 6 2 7 2 7H4s2-1 2-7','hub':'M4 6h16M4 12h10M4 18h6'});
+/* --- configuration lives with the system that owns it --- */
+const CFG_SECS={scoring:['Audit scoring','Audit Operations',sScoring],focus:['Focus areas','Audit Operations',sFocus],vtypes:['Validation types','Audit Operations',sVtypes],coaching:['Coaching rules','People',sCoaching],alerts:['Notification rules','Communication',sAlerts]};
+TABS.push(['cfg','Configuration']);
+const CFG_MOVED=Object.keys(CFG_SECS);
+(function(){SECG.forEach(g=>{g[1]=g[1].filter(k=>!CFG_MOVED.includes(k)&&k!=='strikes');});for(let i=SECG.length-1;i>=0;i--)if(!SECG[i][1].length)SECG.splice(i,1);
+ const grp=n=>NAVG.find(g=>g[0]===n)[1];
+ grp('Audit Operations').push(['cfg/scoring','Audit Scoring'],['cfg/focus','Focus Areas'],['cfg/vtypes','Validation Types']);
+ grp('People').push(['cfg/coaching','Coaching Rules']);
+ grp('Communication').push(['cfg/alerts','Notification Rules']);})();
+function vCfg(){if(!isAdmin())return`<section class="panel"><div class="empty"><b>Administrators only</b>These rules change how the whole dashboard scores and alerts.</div></section>`;
+  const k=CFG_SECS[S.sub]?S.sub:'scoring',c=CFG_SECS[k];
+  const sib=CFG_MOVED.filter(x=>CFG_SECS[x][1]===c[1]);
+  return nvHead([ 'cfg',c[1]],c[0],'')+(sib.length>1?`<div class="subnav">${sib.map(x=>`<a href="#cfg/${x}" ${x===k?'aria-current="page"':''}>${esc(CFG_SECS[x][0])}</a>`).join('')}</div>`:'')+`<div style="display:flex;flex-direction:column;gap:16px;min-width:0">${c[2]()}</div>`;}
+VIEWS.cfg=vCfg;
+EXT_ACT['set-sec']=d=>{if(d.v==='strikes'){location.hash='#strikes/config';return true;}if(CFG_MOVED.includes(d.v)){location.hash='#cfg/'+d.v;return true;}return false;};
+/* old deep links to the moved sections keep working */
+(function(){const o=SETX;})();
+/* --- cross-system links --- */
+EXT_ACT['zt-from-audit']=d=>{const a=A().find(x=>x.id===d.id||x.code===d.id);if(!a)return true;S.ztd={'zt-tid':a.tid,'zt-ticket':a.iid||'','zt-date':String(a.date||TODAY),'zt-desc':'Referred from audit '+(a.code||'')+'. Facts as seen in the audit: '};location.hash='#ztp/report';return true;};
+EXT_ACT['x-capa-for']=d=>{if(xAllow())xCapaForm(null,d.id);return true;};
+/* ZTP confirmed incidents feed the risk score (admins and deciders only; never creates a strike) */
+(function(){const base=xRisk;xRisk=function(m){const r=base(m);try{if(ztOn()&&ztCan()&&ZT.d){const n=ztAll().filter(c=>c.tid===m.id&&c.dec&&c.dec.result==='confirmed').length;if(n){r.sc=Math.min(100,r.sc+15);r.why.push(n+' confirmed ZTP case'+(n>1?'s':''));const c=xCfg();r.band=r.sc>=c.hi?'h':r.sc>=c.md?'m':'l';}}}catch(e){}return r;};})();
+/* --- settings layout: two independent regions --- */
+(function(){const s=document.createElement('style');s.id='phase4css';s.textContent=`
+a{text-decoration:none}a:hover{text-decoration:none}
+.hint a,p a,td small a{text-decoration:underline;text-underline-offset:2px}
+.tabs{border-bottom:0}.tabs a::after,.tabs a[aria-current="page"]::after,.subnav a::after,.snav button::after{content:none!important;display:none!important}
+.subnav a,.subnav button,.snav button,.tabs a{border-bottom:0!important;text-decoration:none}
+.subnav a[aria-current="page"]{background:var(--accent);color:#fff}
+@media(min-width:861px){
+.setl{height:var(--setH,calc(100dvh - 250px));min-height:420px;align-items:stretch;overflow:hidden}
+.snav{position:static;top:auto;max-height:none;height:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;min-height:0}
+.setl>.setc{height:100%;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 6px 24px 0;scrollbar-width:thin}}
+@media(max-width:860px){.setl>.setc{overflow:visible}}
+`;document.head.appendChild(s);})();
+(function(){let top=0;const fit=()=>{const l=document.querySelector('.setl');if(!l)return;if(innerWidth>860){const r=l.getBoundingClientRect(),h=Math.max(420,innerHeight-Math.max(0,r.top)-18);l.style.setProperty('--setH',h+'px');}else l.style.removeProperty('--setH');const n=l.querySelector('.snav');if(n){n.scrollTop=top;const on=n.querySelector('button.on');if(on&&(on.offsetTop<n.scrollTop||on.offsetTop+on.offsetHeight>n.scrollTop+n.clientHeight))n.scrollTop=Math.max(0,on.offsetTop-n.clientHeight/2);}};
+ document.addEventListener('scroll',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('snav'))top=t.scrollTop;},true);
+ addEventListener('resize',()=>requestAnimationFrame(fit));
+ new MutationObserver(()=>requestAnimationFrame(fit)).observe(document.body,{childList:true,subtree:true});})();
 
 boot();
 })();
